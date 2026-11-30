@@ -1,0 +1,19 @@
+{
+  "Dummy": {},
+  "LogReg": {
+    "clf__C": 1000,
+    "clf__class_weight": null
+  },
+  "GaussianNB": {
+    "clf__var_smoothing": 3.0
+  },
+  "CategoricalNB": {
+    "clf__alpha": 0.5,
+    "pre__num__bin__n_bins": 5
+  },
+  "kNN": {
+    "clf__n_neighbors": 61,
+    "clf__p": 2,
+    "clf__weights": "uniform"
+  }
+}

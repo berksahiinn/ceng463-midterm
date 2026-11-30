@@ -55,5 +55,15 @@ questions to answer; it contains no answers. Tick `[x]` when the paragraph is wr
 - [ ] 3. **≥ 3 failure modes** that could invalidate results although the code runs — for each: what goes wrong, how it biases results, how it is detected/prevented here (cite evidence: `q1e_duplicates_across_splits`, Q1d, fingerprint, test-set protocol …). Candidate topics are listed in the notebook's Q1e "Points for you" cell
 - [ ] Check the protocol diagram renders well in the PDF (Section 3)
 
-## Q2 – Q5
+## Q2 — Classification and error analysis (notebook `02_Q2_classification.ipynb`)
+- [ ] 1. **Q2a models:** why a Dummy baseline; why two NB variants and which fits mixed data better; the assumption of each NB
+- [ ] 2. **Q2b tuning:** best hyperparameters and what the tuning curves show (C → regularisation, k → bias/variance, var_smoothing, alpha/n_bins); are differences larger than the CV std? Describe the grid extensions (boundary optimum; LogReg plateau) — methodology note is in the notebook
+- [ ] 3. **Q2c metrics:** Accuracy vs Macro-F1 for Dummy; which metric(s) should drive model choice for churn and why; best model on validation vs on CV (they differ: GNB vs LogReg)
+- [ ] 4. **Q2c curves / confusion matrices:** the two kinds of error per model; what PR shows that ROC hides; why CategoricalNB has high recall but low precision at 0.5
+- [ ] 5. **Q2d class weighting:** change in churn recall/precision/Macro-F1 with `balanced`; mechanism; same as moving the threshold?
+- [ ] 6. **Q2d threshold:** chosen threshold (0.45) on train OOF and its effect on validation; why not chosen on validation; what the compressed GNB probabilities (≤ 0.65) imply
+- [ ] 7. **Q2e errors:** error categories from the 15 misclassified examples and the outcome profile; relation to input features; concrete improvement suggestions
+- [ ] State the final-candidate rule (highest validation Macro-F1, fixed before seeing results) and that the test set was not used
+
+## Q3 – Q5
 _(added as each question is completed)_
