@@ -1,0 +1,22 @@
+quantity,AveRooms / AveBedrms,Latitude / Longitude
+r_train,0.8050904973026168,-0.9248743545860094
+OLS: coef AveRooms,-0.27924977070143286,
+OLS: coef AveBedrms,0.29788709525742535,
+Ridge alpha=3.16228 (tuned): coef AveRooms,-0.27874901656218837,
+Ridge alpha=3.16228 (tuned): coef AveBedrms,0.2971275972711516,
+Lasso alpha=0.001 (tuned): coef AveRooms,-0.26850580630979143,
+Lasso alpha=0.001 (tuned): coef AveBedrms,0.28702589017368085,
+Ridge alpha=100 (illustrative): coef AveRooms,-0.2620386990107207,
+Ridge alpha=100 (illustrative): coef AveBedrms,0.27383458012058204,
+Lasso alpha=0.1 (illustrative): coef AveRooms,-0.0,
+Lasso alpha=0.1 (illustrative): coef AveBedrms,-0.0,
+OLS: coef Latitude,,-0.9058718779548122
+OLS: coef Longitude,,-0.8811518279251563
+Ridge alpha=3.16228 (tuned): coef Latitude,,-0.9025225226197015
+Ridge alpha=3.16228 (tuned): coef Longitude,,-0.8777792184522581
+Lasso alpha=0.001 (tuned): coef Latitude,,-0.8944374159785468
+Lasso alpha=0.001 (tuned): coef Longitude,,-0.8691960617144858
+Ridge alpha=100 (illustrative): coef Latitude,,-0.8125061691938215
+Ridge alpha=100 (illustrative): coef Longitude,,-0.7869347383390412
+Lasso alpha=0.1 (illustrative): coef Latitude,,-0.010811351365428618
+Lasso alpha=0.1 (illustrative): coef Longitude,,-0.0

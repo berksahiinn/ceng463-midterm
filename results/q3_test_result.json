@@ -1,0 +1,17 @@
+{
+  "model": "RandomForest",
+  "params": {
+    "reg__max_features": "0.33",
+    "reg__min_samples_leaf": "1"
+  },
+  "trained_on": "training split only",
+  "selection_rule": "lowest validation RMSE (Dummy excluded)",
+  "val_mae": 0.32917125901162825,
+  "val_rmse": 0.48066662217156547,
+  "val_r2": 0.8253242481898149,
+  "test_mae": 0.3325330806322678,
+  "test_rmse": 0.4935831622132671,
+  "test_r2": 0.8116386751188037,
+  "n_test": 4128,
+  "first_evaluated_at": "2026-11-30T14:21:00"
+}

@@ -65,5 +65,15 @@ questions to answer; it contains no answers. Tick `[x]` when the paragraph is wr
 - [ ] 7. **Q2e errors:** error categories from the 15 misclassified examples and the outcome profile; relation to input features; concrete improvement suggestions
 - [ ] State the final-candidate rule (highest validation Macro-F1, fixed before seeing results) and that the test set was not used
 
-## Q3 – Q5
+## Q3 — Regression, regularization, generalization (notebook `03_Q3_regression.ipynb`)
+- [ ] 1. **Q3a data:** no missing values; target skewness and the cap (592 train rows at 5.00001) and what it means for regression; strongest correlations (MedInc with target; Lat–Lon, AveRooms–AveBedrms); outliers (AveOccup max 1243) and which models they hurt; possible caps in MedInc (15.0001) and HouseAge (52)
+- [ ] 2. **Q3b models:** CV RMSE vs Dummy (Dummy RMSE = target std); best DT/RF hyperparameters; why regularized linear models ≈ OLS here; RF boundary + post-hoc sensitivity (max_features 0.125 vs 0.33) and the decision not to change the final model
+- [ ] 3. **Q3c complexity:** bias–variance reading of the depth curve (optimum depth 9, train → 0.05 at depth 20); polynomial curves — exploding, highly variable CV (outliers + extrapolation) vs calm validation; effect of the small Ridge penalty; learning curves (Ridge = bias, DT = variance)
+- [ ] 4. **Q3d regularization:** CV RMSE vs alpha; Lasso zero counts (0 at tuned alpha; all zero for alpha ≥ 1); coefficient paths and elimination order; correlated pairs in OLS/Ridge/Lasso (opposite signs; L2 shares, L1 selects — and where it did not); note on different alpha scales in sklearn
+- [ ] 5. **Q3e metrics:** MAE/RMSE/R² of all models on validation (units: 100,000 USD); final model = RF by the rule
+- [ ] 6. **Q3e residuals:** residual plots (cap line, Ridge out-of-range predictions); the 10 largest residuals (8 at the cap; feature extremes); capped vs non-capped residuals; heteroscedasticity (std 0.19 → 0.71) and drift of the mean residual; concrete improvements
+- [ ] 7. **Q3 test:** single test result (RMSE 0.494, R² 0.812) next to validation (0.481, 0.825); comment on generalization; state that the test was run once (before the boundary check) and that nothing was changed afterwards
+- [ ] State the methodological decisions: RMSE as selection metric, final-model rule (validation RMSE), test with the model trained on train only (not prescribed by the exam text)
+
+## Q4 – Q5
 _(added as each question is completed)_

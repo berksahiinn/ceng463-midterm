@@ -1,0 +1,14 @@
+\begin{tabular}{lrrrrrr}
+\toprule
+feature & OLS & Ridge alpha=3.16228 (tuned) & Lasso alpha=0.001 (tuned) & Ridge alpha=100 (illustrative) & Lasso alpha=0.1 (illustrative) & in\_correlated\_pair \\
+\midrule
+MedInc & 0.8436 & 0.8435 & 0.8390 & 0.8385 & 0.6989 & False \\
+HouseAge & 0.1197 & 0.1201 & 0.1206 & 0.1287 & 0.1093 & False \\
+AveRooms & -0.2792 & -0.2787 & -0.2685 & -0.2620 & -0.0000 & True \\
+AveBedrms & 0.2979 & 0.2971 & 0.2870 & 0.2738 & -0.0000 & True \\
+Population & -0.0061 & -0.0060 & -0.0048 & -0.0033 & -0.0000 & False \\
+AveOccup & -0.0469 & -0.0469 & -0.0459 & -0.0475 & -0.0000 & False \\
+Latitude & -0.9059 & -0.9025 & -0.8944 & -0.8125 & -0.0108 & True \\
+Longitude & -0.8812 & -0.8778 & -0.8692 & -0.7869 & -0.0000 & True \\
+\bottomrule
+\end{tabular}
