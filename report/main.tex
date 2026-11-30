@@ -152,6 +152,59 @@
 \end{table}
 % TODO (you): interpret Figure~\ref{fig:q1d_leakage} and Table~\ref{tab:q1d_leakage}.
 
+\subsection{Data audit of the regression data (Q3a)}
+% TODO (you): REPORT_TODO Q3.1 -- missing values, target skew and cap, correlations, outliers, possible feature caps.
+
+\begin{table}[H]
+  \centering
+  \caption{California Housing: summary of the eight features on the full data (no target involved), with skewness
+           and the number of values outside 3$\times$IQR. No feature has missing values.}
+  \label{tab:q3a_features}
+  \resizebox{\linewidth}{!}{\tablefile{q3a_feature_summary}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Target \texttt{MedHouseVal} on the training split (100{,}000 USD): location, spread, skewness and the number
+           of rows at the maximum value 5.00001 (cap of the source data).}
+  \label{tab:q3a_target}
+  \resizebox{\linewidth}{!}{\tablefile{q3a_target_summary}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{q3a_target_hist}
+    \caption{Target distribution (train).}
+    \label{fig:q3a_hist}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{q3a_corr_heatmap}
+    \caption{Pearson correlations (train).}
+    \label{fig:q3a_corr}
+  \end{subfigure}
+  \caption{California Housing training split: target distribution with the cap, and correlation matrix.}
+  \label{fig:q3a}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Outlier-prone features on the training split: median, 99th percentile, maximum, ratio of maximum to
+           99th percentile and number of values outside 3$\times$IQR.}
+  \label{tab:q3a_outliers}
+  \small\tablefile{q3a_outliers_train}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q3a_feature_boxplots}
+  \caption{Feature distributions on the training split (outlier-prone features on a log scale).}
+  \label{fig:q3a_box}
+\end{figure}
+% TODO (you): interpret Tables~\ref{tab:q3a_features}--\ref{tab:q3a_outliers} and Figures~\ref{fig:q3a}, \ref{fig:q3a_box}.
+
 % =================================================================
 \section{Methods and experimental design}
 \label{sec:methods}
@@ -242,6 +295,36 @@
 \end{figure}
 % TODO (you): interpret Table~\ref{tab:q2_tuning} and Figure~\ref{fig:q2_tuning}.
 
+\subsection*{Hyperparameter tuning of the regression models (Q3b)}
+% TODO (you): REPORT_TODO Q3.2 -- CV RMSE vs Dummy, best DT/RF hyperparameters, RF boundary and post-hoc check.
+% State the decisions: RMSE as selection metric; KFold (no stratification for a continuous target).
+
+\begin{table}[H]
+  \centering
+  \caption{Q3 hyperparameter search on the training split (5-fold \texttt{KFold}, seed 463): search space, number of
+           candidates, selected hyperparameters and CV RMSE (100{,}000 USD; mean and standard deviation over folds).}
+  \label{tab:q3_tuning}
+  \resizebox{\linewidth}{!}{\tablefile{q3b_tuning_summary}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q3b_tuning_trees}
+  \caption{Q3 tuning of the tree models: CV RMSE on the training split for the decision tree (by depth and minimum
+           leaf size) and the random forest (by \texttt{max\_features} and minimum leaf size).}
+  \label{fig:q3_tuning}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Post-hoc sensitivity analysis (not used for model selection): CV RMSE of the random forest with one
+           (\texttt{max\_features}=0.125) vs.\ two (0.33, selected) candidate features per split. It was carried out after
+           the single Q3 test evaluation; the final model was not changed.}
+  \label{tab:q3_rf_sens}
+  \resizebox{\linewidth}{!}{\tablefile{q3b_rf_max_features_sensitivity}}
+\end{table}
+% TODO (you): interpret Table~\ref{tab:q3_tuning}, Figure~\ref{fig:q3_tuning}, Table~\ref{tab:q3_rf_sens}.
+
 % Tuning-grid table for Q4 goes here.
 
 \paragraph{Computing environment.}
@@ -302,7 +385,7 @@ imbalanced-learn 0.14.2, matplotlib 3.11.2, seaborn 0.13.2.
 \end{figure}
 % TODO (you): interpret Table~\ref{tab:q2_val}, Figures~\ref{fig:q2_cm} and~\ref{fig:q2_roc_pr}.
 
-\paragraph{Controlled intervention (Q2d).}
+\subsubsection*{Controlled intervention (Q2d)}
 % TODO (you): REPORT_TODO Q2.5 and Q2.6.
 
 \begin{table}[H]
@@ -331,6 +414,102 @@ imbalanced-learn 0.14.2, matplotlib 3.11.2, seaborn 0.13.2.
 % TODO (you): interpret Tables~\ref{tab:q2_cw}, \ref{tab:q2_thr} and Figure~\ref{fig:q2_thr}.
 
 \subsection{Q3 -- Regression, regularization and generalization}
+
+\subsubsection*{Model complexity (Q3c)}
+% TODO (you): REPORT_TODO Q3.3 -- bias-variance reading of the curves.
+
+\begin{table}[H]
+  \centering
+  \caption{Polynomial features of degree 1--4 followed by OLS or Ridge ($\alpha=0.1$): number of features, RMSE on the
+           training split, 5-fold CV RMSE (mean, std) and validation RMSE (100{,}000 USD).}
+  \label{tab:q3_poly}
+  \resizebox{\linewidth}{!}{\tablefile{q3c_polynomial_complexity}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q3c_polynomial_complexity}
+  \caption{Training, CV and validation RMSE versus polynomial degree (log scale).}
+  \label{fig:q3_poly}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{q3c_tree_depth_complexity}
+    \caption{Decision tree: RMSE vs.\ \texttt{max\_depth}.}
+    \label{fig:q3_depth}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.50\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{q3c_learning_curves}
+    \caption{Learning curves of the tuned Ridge and decision tree.}
+    \label{fig:q3_lc}
+  \end{subfigure}
+  \caption{Complexity and learning curves (training split; CV on training folds; validation split).}
+  \label{fig:q3_complexity}
+\end{figure}
+% TODO (you): interpret Table~\ref{tab:q3_poly} and Figures~\ref{fig:q3_poly}, \ref{fig:q3_complexity}.
+
+\subsubsection*{Regularization (Q3d)}
+% TODO (you): REPORT_TODO Q3.4. Note: sklearn scales the Lasso loss by 1/(2n) and not the Ridge loss,
+% so the two alpha values are not on the same scale.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q3d_alpha_curves}
+  \caption{CV RMSE of Ridge and Lasso versus $\alpha$ (dotted: tuned $\alpha$), and number of non-zero Lasso
+           coefficients (models fitted on the training split).}
+  \label{fig:q3_alpha}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q3d_coefficient_paths}
+  \caption{Coefficient paths of Ridge and Lasso (standardized features); solid lines: features of the correlated
+           pairs \texttt{AveRooms}--\texttt{AveBedrms} and \texttt{Latitude}--\texttt{Longitude}.}
+  \label{fig:q3_paths}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Standardized coefficients of OLS, tuned Ridge and tuned Lasso, plus one strongly regularized setting of
+           each (illustrative, not tuned).}
+  \label{tab:q3_coefs}
+  \resizebox{\linewidth}{!}{\tablefile{q3d_coefficient_comparison}}
+\end{table}
+% TODO (you): interpret Figures~\ref{fig:q3_alpha}, \ref{fig:q3_paths} and Table~\ref{tab:q3_coefs}.
+
+\subsubsection*{Validation performance and test result (Q3e)}
+% TODO (you): REPORT_TODO Q3.5 and Q3.7. Final Q3 model = lowest validation RMSE (RandomForest);
+% test evaluated once with the model trained on the training split only.
+
+\begin{table}[H]
+  \centering
+  \caption{Validation performance of the tuned regression models: MAE and RMSE (100{,}000 USD), $R^2$, CV RMSE on the
+           training split and inference time.}
+  \label{tab:q3_val}
+  \resizebox{\linewidth}{!}{\tablefile{q3e_validation_metrics}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.9\linewidth]{q3e_residual_plots}
+  \caption{Predicted vs.\ actual and residual vs.\ predicted on the validation split for the final model (random
+           forest, top) and the tuned Ridge model (bottom); dotted vertical line: target cap 5.00001.}
+  \label{fig:q3_resid}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Single evaluation of the final Q3 model on the test split (trained on the training split only), next to
+           its validation result.}
+  \label{tab:q3_test}
+  \small\tablefile{q3e_test_result}
+\end{table}
+% TODO (you): interpret Table~\ref{tab:q3_val}, Figure~\ref{fig:q3_resid} and Table~\ref{tab:q3_test}.
+
 \subsection{Q4 -- Decision trees, bagging and boosting}
 \subsection{Q5 -- Robustness and statistical comparison}
 
@@ -368,6 +547,40 @@ imbalanced-learn 0.14.2, matplotlib 3.11.2, seaborn 0.13.2.
   \label{fig:q2_err}
 \end{figure}
 % TODO (you): interpret Tables~\ref{tab:q2_mis}, \ref{tab:q2_profile} and Figure~\ref{fig:q2_err}.
+
+\subsection*{Residual analysis of the final regression model (Q3e)}
+% TODO (you): REPORT_TODO Q3.6 -- largest residuals, capped rows, heteroscedasticity, improvements.
+
+\begin{table}[H]
+  \centering
+  \caption{The ten largest absolute validation residuals of the final Q3 model (random forest), with indicators for
+           the target cap and for extreme \texttt{AveOccup} values relative to the training split.}
+  \label{tab:q3_largest}
+  \resizebox{\linewidth}{!}{\tablefile{q3e_largest_residuals}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Validation residuals of the final Q3 model for rows at the target cap vs.\ all other rows.}
+  \label{tab:q3_cap}
+  \small\tablefile{q3e_residuals_by_cap}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Validation residuals of the final Q3 model by decile of the predicted value: mean prediction, mean and
+           standard deviation of the residuals, mean absolute residual.}
+  \label{tab:q3_hetero}
+  \resizebox{\linewidth}{!}{\tablefile{q3e_residual_by_prediction}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.65\linewidth]{q3e_residual_by_prediction}
+  \caption{Standard deviation and mean of the validation residuals of the final Q3 model by prediction decile.}
+  \label{fig:q3_hetero}
+\end{figure}
+% TODO (you): interpret Tables~\ref{tab:q3_largest}--\ref{tab:q3_hetero} and Figure~\ref{fig:q3_hetero}.
 
 \subsection*{Failure modes of the experimental design (Q1e)}
 % TODO (you): at least three failure modes (REPORT_TODO Q1e 3): what goes wrong, how it biases the results,
