@@ -221,7 +221,28 @@
 \end{table}
 % TODO (you): interpret Table~\ref{tab:q1b_deviation}, Figure~\ref{fig:q1b}, Table~\ref{tab:q1b_folds}.
 
-% Tuning-grid table per model goes here (Q2/Q4).
+\subsection*{Hyperparameter tuning (Q2b)}
+% TODO (you): REPORT_TODO Q2.2 -- best hyperparameters, what the curves show, the grid extensions.
+
+\begin{table}[H]
+  \centering
+  \caption{Q2 hyperparameter search: search space, number of candidates, selected hyperparameters and 5-fold CV
+           Macro-F1 (mean and standard deviation over folds) on the training split. The grids for LogReg \texttt{C},
+           GaussianNB \texttt{var\_smoothing} and k-NN \texttt{n\_neighbors} were extended after the optimum was found on the
+           boundary of the original grid (decision based on training CV only).}
+  \label{tab:q2_tuning}
+  \resizebox{\linewidth}{!}{\tablefile{q2_tuning_summary}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q2_tuning_curves}
+  \caption{Q2 tuning curves: 5-fold CV Macro-F1 on the training split (mean $\pm$ one standard deviation over folds).}
+  \label{fig:q2_tuning}
+\end{figure}
+% TODO (you): interpret Table~\ref{tab:q2_tuning} and Figure~\ref{fig:q2_tuning}.
+
+% Tuning-grid table for Q4 goes here.
 
 \paragraph{Computing environment.}
 Windows 11 Home, Intel Core i7-13650HX (20 logical cores), 15.7\,GB RAM, no GPU.
@@ -254,6 +275,61 @@ imbalanced-learn 0.14.2, matplotlib 3.11.2, seaborn 0.13.2.
 % TODO (you): REPORT_TODO Q1a 7 (descriptive only, not causal).
 
 \subsection{Q2 -- Classification and error analysis}
+% TODO (you): REPORT_TODO Q2.1 (models, NB variants) and Q2.3-Q2.6.
+% State the final-candidate rule: highest validation Macro-F1 (fixed before results); test set not used.
+
+\begin{table}[H]
+  \centering
+  \caption{Validation performance of the tuned Q2 models (default threshold 0.5): Accuracy, Macro-F1, ROC-AUC,
+           PR-AUC (average precision), per-class precision/recall/F1 and inference time on the 1{,}409 validation rows.}
+  \label{tab:q2_val}
+  \resizebox{\linewidth}{!}{\tablefile{q2_validation_metrics}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q2_confusion_matrices}
+  \caption{Confusion matrices on the validation split; top: counts, bottom: normalised by the true class (rows).}
+  \label{fig:q2_cm}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q2_roc_pr_curves}
+  \caption{ROC and precision--recall curves on the validation split. Dotted lines: no-skill level, which is also the
+           level of the Dummy classifier (AUC 0.5; average precision equal to the churn rate).}
+  \label{fig:q2_roc_pr}
+\end{figure}
+% TODO (you): interpret Table~\ref{tab:q2_val}, Figures~\ref{fig:q2_cm} and~\ref{fig:q2_roc_pr}.
+
+\paragraph{Controlled intervention (Q2d).}
+% TODO (you): REPORT_TODO Q2.5 and Q2.6.
+
+\begin{table}[H]
+  \centering
+  \caption{Class weighting: Logistic Regression with the tuned \texttt{C}, \texttt{class\_weight=None} vs.\
+           \texttt{'balanced'} (all else identical); CV Macro-F1 on the training split and validation metrics.}
+  \label{tab:q2_cw}
+  \resizebox{\linewidth}{!}{\tablefile{q2_class_weight_intervention}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Decision threshold of the final Q2 candidate: default 0.5 vs.\ the threshold that maximises Macro-F1 on
+           out-of-fold predictions of the training split (chosen without the validation split).}
+  \label{tab:q2_thr}
+  \resizebox{\linewidth}{!}{\tablefile{q2_threshold_tuning}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.65\linewidth]{q2_threshold_curve}
+  \caption{Macro-F1 as a function of the decision threshold for the final Q2 candidate: training out-of-fold
+           predictions (used to choose the threshold) and validation (shown for information only).}
+  \label{fig:q2_thr}
+\end{figure}
+% TODO (you): interpret Tables~\ref{tab:q2_cw}, \ref{tab:q2_thr} and Figure~\ref{fig:q2_thr}.
+
 \subsection{Q3 -- Regression, regularization and generalization}
 \subsection{Q4 -- Decision trees, bagging and boosting}
 \subsection{Q5 -- Robustness and statistical comparison}
@@ -263,6 +339,35 @@ imbalanced-learn 0.14.2, matplotlib 3.11.2, seaborn 0.13.2.
 \label{sec:error}
 % Q2e, Q3e, Q5b, Q5c.
 % TODO (you)
+
+\subsection*{Error analysis of the final classification candidate (Q2e)}
+% TODO (you): REPORT_TODO Q2.7 -- error categories, relation to input features, concrete improvements.
+
+\begin{table}[H]
+  \centering
+  \caption{Misclassified validation examples of the final Q2 candidate (GaussianNB, threshold 0.5): the eight most
+           confident false negatives (lowest predicted churn probability among churners) and the seven most confident
+           false positives (highest predicted churn probability among non-churners).}
+  \label{tab:q2_mis}
+  \resizebox{\linewidth}{!}{\tablefile{q2_misclassified_examples}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Profile of the four outcome groups of the final Q2 candidate on the validation split: size, mean predicted
+           churn probability, mean tenure and monthly charges, and shares of selected feature levels.}
+  \label{tab:q2_profile}
+  \resizebox{\linewidth}{!}{\tablefile{q2_error_profile}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q2_error_analysis}
+  \caption{Final Q2 candidate on the validation split: predicted churn probability by true class (left) and tenure
+           by outcome group (right).}
+  \label{fig:q2_err}
+\end{figure}
+% TODO (you): interpret Tables~\ref{tab:q2_mis}, \ref{tab:q2_profile} and Figure~\ref{fig:q2_err}.
 
 \subsection*{Failure modes of the experimental design (Q1e)}
 % TODO (you): at least three failure modes (REPORT_TODO Q1e 3): what goes wrong, how it biases the results,
