@@ -435,22 +435,19 @@ imbalanced-learn 0.14.2, matplotlib 3.11.2, seaborn 0.13.2.
 
 \begin{figure}[H]
   \centering
-  \begin{subfigure}[b]{0.48\linewidth}
-    \centering
-    \includegraphics[width=\linewidth]{q3c_tree_depth_complexity}
-    \caption{Decision tree: RMSE vs.\ \texttt{max\_depth}.}
-    \label{fig:q3_depth}
-  \end{subfigure}\hfill
-  \begin{subfigure}[b]{0.50\linewidth}
-    \centering
-    \includegraphics[width=\linewidth]{q3c_learning_curves}
-    \caption{Learning curves of the tuned Ridge and decision tree.}
-    \label{fig:q3_lc}
-  \end{subfigure}
-  \caption{Complexity and learning curves (training split; CV on training folds; validation split).}
-  \label{fig:q3_complexity}
+  \includegraphics[width=0.7\linewidth]{q3c_tree_depth_complexity}
+  \caption{Decision tree: training, CV and validation RMSE versus \texttt{max\_depth}.}
+  \label{fig:q3_depth}
 \end{figure}
-% TODO (you): interpret Table~\ref{tab:q3_poly} and Figures~\ref{fig:q3_poly}, \ref{fig:q3_complexity}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q3c_learning_curves}
+  \caption{Learning curves of the tuned Ridge and decision tree: RMSE on the training folds and on the held-out CV
+           folds versus the number of training rows.}
+  \label{fig:q3_lc}
+\end{figure}
+% TODO (you): interpret Table~\ref{tab:q3_poly} and Figures~\ref{fig:q3_poly}, \ref{fig:q3_depth}, \ref{fig:q3_lc}.
 
 \subsubsection*{Regularization (Q3d)}
 % TODO (you): REPORT_TODO Q3.4. Note: sklearn scales the Lasso loss by 1/(2n) and not the Ridge loss,

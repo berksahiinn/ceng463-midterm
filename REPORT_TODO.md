@@ -11,6 +11,8 @@ questions to answer; it contains no answers. Tick `[x]` when the paragraph is wr
 - [ ] Remove `\nocite{*}` once all references are cited in the text
 - [x] Insert Q1 tables/figures into `main.tex` (done 2026-11-25; each has a `% TODO (you)` marker for your text)
 - [ ] Final formatting pass: wide tables (resizebox), drop tables you do not discuss, fix `customerID` "most frequent" cell in the audit table
+  - tiny tables so far: Tables 1, 5, 7 (Q1), the Q2 tuning / validation / class-weight / misclassified tables, the Q3 tuning and largest-residual tables
+  - Q3 target summary table shows max as 5.0000 (4 decimals) although the value is 5.00001 → use more decimals for that table
 
 ## Q1a — Data audit (notebook `01_Q1_data_leakage.ipynb`, report Section 2)
 - [ ] 1. **Imbalance:** exact class ratio; what it implies for metrics (accuracy of the majority-class baseline)
