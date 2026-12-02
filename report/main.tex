@@ -653,6 +653,35 @@ imbalanced-learn 0.14.2, matplotlib 3.11.2, seaborn 0.13.2.
 
 \subsection{Q5 -- Robustness and statistical comparison}
 
+\subsubsection*{Cross-validated comparison on the same folds (Q5a)}
+% TODO (you): REPORT_TODO Q5.1 -- differences vs fold-to-fold spread, paired fold lines, fold wins,
+% selection bias of the CV means, CV ranking vs validation ranking.
+
+\begin{table}[H]
+  \centering
+  \caption{Q5 candidates (tuned in Q2 and Q4, not re-tuned) and the Dummy reference: 5-fold CV Macro-F1 on the
+           training split (same folds as in tuning; mean, standard deviation, minimum and maximum over folds), the CV
+           mean found during tuning, and the validation Macro-F1.}
+  \label{tab:q5_cv}
+  \resizebox{\linewidth}{!}{\tablefile{q5a_cv_summary}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q5a_cv_boxplot}
+  \caption{Per-fold CV Macro-F1 of the six candidates (training split, the same five folds for every model); grey lines
+           connect the scores of the same fold.}
+  \label{fig:q5_cv}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Number of folds (out of 5) in which the row model has a higher CV Macro-F1 than the column model.}
+  \label{tab:q5_wins}
+  \resizebox{\linewidth}{!}{\tablefile{q5a_fold_wins}}
+\end{table}
+% TODO (you): interpret Table~\ref{tab:q5_cv}, Figure~\ref{fig:q5_cv} and Table~\ref{tab:q5_wins}.
+
 % =================================================================
 \section{Error analysis, robustness, uncertainty and limitations}
 \label{sec:error}
@@ -761,6 +790,90 @@ imbalanced-learn 0.14.2, matplotlib 3.11.2, seaborn 0.13.2.
 \end{table}
 % TODO (you): interpret Figure~\ref{fig:q4_imp} and Tables~\ref{tab:q4_imp}--\ref{tab:q4_group}.
 
+\subsection*{Robustness to corrupted inputs (Q5b)}
+% TODO (you): REPORT_TODO Q5.2 -- design (MCAR, nested masks, generated once, same set for all models, models
+% trained on clean data), degradation per model, plausible reasons, limits of the simulation.
+
+\begin{table}[H]
+  \centering
+  \caption{Check of the generated corruptions of the validation split: share of missing cells (all, and newly
+           introduced) and mean absolute change of the numeric features in units of the training standard deviation.}
+  \label{tab:q5_corr_check}
+  \resizebox{\linewidth}{!}{\tablefile{q5b_corruption_check}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q5b_robustness}
+  \caption{Validation Macro-F1 of the six candidates (trained on the clean training split) under missing values
+           completely at random (left; share of missing cells over all 19 features) and Gaussian noise on the numeric
+           features (right; $\sigma$ in units of the training standard deviation). The same corrupted sets, generated
+           once with seed 463, are used for all models.}
+  \label{fig:q5_rob}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Validation Macro-F1 under missing values (MCAR) for each missing-value rate.}
+  \label{tab:q5_missing}
+  \small\tablefile{q5b_missing_macro_f1}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Validation Macro-F1 under Gaussian noise on the numeric features for each noise level.}
+  \label{tab:q5_noise}
+  \small\tablefile{q5b_noise_macro_f1}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Robustness summary: clean validation Macro-F1, mean Macro-F1 over the corrupted levels and mean drop
+           (clean $-$ mean corrupted) for missing values (10/30/50\%) and noise ($\sigma$ = 0.1/0.3/0.5). The mean drop
+           under missing values is the robustness criterion of Q5d.}
+  \label{tab:q5_rob_sum}
+  \resizebox{\linewidth}{!}{\tablefile{q5b_robustness_summary}}
+\end{table}
+% TODO (you): interpret Figure~\ref{fig:q5_rob} and Tables~\ref{tab:q5_corr_check}--\ref{tab:q5_rob_sum}.
+
+\subsection*{Uncertainty of the validation comparison: paired bootstrap (Q5c)}
+% TODO (you): REPORT_TODO Q5.3 -- what the intervals show and what the bootstrap does NOT show.
+
+\begin{table}[H]
+  \centering
+  \caption{Validation Macro-F1 of each candidate with its 95\% percentile bootstrap interval (B = 5000 resamples of
+           the 1{,}409 validation rows, seed 463).}
+  \label{tab:q5_ci}
+  \small\tablefile{q5c_val_macro_f1_ci}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q5c_bootstrap_hist}
+  \caption{Paired bootstrap distribution (B = 5000, the same resamples for every model) of the validation Macro-F1
+           difference between the best validation model (AdaBoost) and each other candidate; dashed red lines: 95\%
+           percentile interval; orange line: observed difference.}
+  \label{fig:q5_hist}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Paired bootstrap for all 15 pairs of candidates: observed validation Macro-F1 difference (A $-$ B), mean
+           bootstrap difference, 95\% percentile interval, whether it excludes 0, and share of resamples in which A is
+           better.}
+  \label{tab:q5_pairs}
+  \resizebox{\linewidth}{!}{\tablefile{q5c_bootstrap_all_pairs}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\linewidth]{q5c_bootstrap_forest}
+  \caption{Observed validation Macro-F1 differences of all pairs of candidates with their 95\% paired bootstrap
+           intervals.}
+  \label{fig:q5_forest}
+\end{figure}
+% TODO (you): interpret Tables~\ref{tab:q5_ci}, \ref{tab:q5_pairs} and Figures~\ref{fig:q5_hist}, \ref{fig:q5_forest}.
+
 \subsection*{Failure modes of the experimental design (Q1e)}
 % TODO (you): at least three failure modes (REPORT_TODO Q1e 3): what goes wrong, how it biases the results,
 % how it is detected/prevented in this project.
@@ -778,6 +891,78 @@ imbalanced-learn 0.14.2, matplotlib 3.11.2, seaborn 0.13.2.
 \label{sec:final}
 % Q5d, Q5e: frozen configurations, selection rule, single test evaluation.
 % TODO (you)
+
+% !!! Remove this red note once the scores and weights are confirmed and the tables below are regenerated.
+\noindent\textcolor{red}{\textbf{PROVISIONAL:} the interpretability and simplicity scores used in the tables of
+this section are provisional and must be reviewed and confirmed by the student before freezing (see REPORT\_TODO Q5).}
+
+\subsection*{Multi-criteria comparison (Q5d)}
+% TODO (you): REPORT_TODO Q5.4 -- describe the rubric and justify every score and every weight in your own words;
+% normalisation (min-max, log10 for times); sensitivity to weights and to scores.
+
+\begin{table}[H]
+  \centering
+  \caption{Training and inference time of the candidates (seconds; median, minimum and maximum of 5 repetitions;
+           training on the training split, inference = \texttt{predict\_proba} + \texttt{predict} on 1{,}409 validation
+           rows).}
+  \label{tab:q5_cost}
+  \resizebox{\linewidth}{!}{\tablefile{q5d_cost}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Raw values of the five criteria: validation Macro-F1, mean Macro-F1 drop under missing values,
+           interpretability score (1--5), median training and inference time, implementation-simplicity score (1--5).}
+  \label{tab:q5_raw}
+  \resizebox{\linewidth}{!}{\tablefile{q5d_criteria_raw}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Criteria min--max normalised to 0--1 over the six candidates (1 = best; times on a log10 scale, cost =
+           mean of the normalised training and inference time), weighted score with the base weights
+           0.40 / 0.20 / 0.15 / 0.15 / 0.10, and rank.}
+  \label{tab:q5_norm}
+  \resizebox{\linewidth}{!}{\tablefile{q5d_criteria_normalised}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q5d_multicriteria}
+  \caption{Left: contribution of each weighted criterion to the multi-criteria score. Right: share of 1{,}000 random
+           weightings (Dirichlet(1,\dots,1), seed 463) in which each candidate has the highest score.}
+  \label{fig:q5_mc}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Sensitivity to the weights: each weight multiplied by 0.5 or 1.5 (then renormalised to sum 1) and the
+           resulting winner.}
+  \label{tab:q5_oat}
+  \resizebox{\linewidth}{!}{\tablefile{q5d_sensitivity_one_at_a_time}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Sensitivity to the weights: number and share of 1{,}000 random weightings won by each candidate, and its
+           mean rank.}
+  \label{tab:q5_rand}
+  \small\tablefile{q5d_sensitivity_random_weights}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Sensitivity to the interpretability and simplicity scores (base weights): every score changed by $\pm 1$,
+           and two extreme scenarios against the winner; winner, runner-up and their scores.}
+  \label{tab:q5_scores}
+  \resizebox{\linewidth}{!}{\tablefile{q5d_sensitivity_scores}}
+\end{table}
+% TODO (you): interpret Tables~\ref{tab:q5_cost}--\ref{tab:q5_scores} and Figure~\ref{fig:q5_mc}.
+
+\subsection*{Frozen configuration and single test evaluation (Q5e)}
+% To be added after the freeze and the single test run: selection rule (results/frozen_configs.json),
+% table q5e_test_results, confusion matrix q5e_test_confusion_selected.
+% TODO (you): REPORT_TODO Q5.5 and Q5.6 -- final selection, test result, limitations and threats to validity.
 
 % =================================================================
 \section{LLM Usage Disclosure}
