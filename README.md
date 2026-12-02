@@ -55,7 +55,18 @@ Run the notebooks **in order**, each with *Restart & Run All*:
 
 All tables and figures are written to `results/tables/` and `results/figures/`.
 
+Notebooks 02 and 04 save the tuned models to `results/models/`; notebook 05 loads them (it checks that they reproduce the saved validation scores), so run 02 and 04 before 05.
+
 **Test-set protocol:** the classification test set is used only once, in Q5e, after configurations are frozen in `results/frozen_configs.json`. The Q3 regression test set is used only once at the end of Q3.
+
+**Guarded test cells (`RUN_TEST`).** The test evaluations are protected so that *Restart & Run All* never opens a test set by accident:
+
+| Notebook | Guard | Behaviour |
+|---|---|---|
+| `03_Q3_regression.ipynb` | `RUN_TEST = False` in the final test cell | The Q3 test result was computed once and stored in `results/q3_test_result.json` (table `results/tables/q3e_test_result.*`); with the default `False` the cell does not touch the test split and only displays the stored result. |
+| `05_Q5_robustness_selection.ipynb` | `RUN_TEST = False` in the Q5e test cell; marker file `results/q5_test_evaluated.json` | The freeze cell writes `results/frozen_configs.json` and `results/models/q5_frozen_*.joblib` (with SHA-256 fingerprints) and refuses to run until the student has confirmed the Q5d scores. The test cell verifies the fingerprints, evaluates every frozen candidate once and writes the marker; on every later run it only shows the saved results and the freeze cell no longer overwrites the frozen configuration. |
+
+Do not set `RUN_TEST = True` when reproducing the results; the saved test tables are the official ones.
 
 ## Report
 ```powershell

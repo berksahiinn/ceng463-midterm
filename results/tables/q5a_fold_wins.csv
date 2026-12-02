@@ -1,0 +1,7 @@
+row beats column (folds),LogReg,kNN,GradientBoosting,AdaBoost,RandomForest,GaussianNB
+LogReg,0,4,4,4,4,5
+kNN,1,0,2,2,3,5
+GradientBoosting,1,3,0,4,4,5
+AdaBoost,1,3,1,0,2,4
+RandomForest,1,2,1,3,0,5
+GaussianNB,0,0,0,1,0,0

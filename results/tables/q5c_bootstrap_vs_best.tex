@@ -1,0 +1,11 @@
+\begin{tabular}{llrrrrrr}
+\toprule
+model\_a & model\_b & observed\_diff\_a\_minus\_b & boot\_mean\_diff & ci95\_low & ci95\_high & ci\_excludes\_0 & share\_resamples\_a\_better \\
+\midrule
+AdaBoost & LogReg & 0.0035 & 0.0037 & -0.0155 & 0.0229 & False & 0.6460 \\
+AdaBoost & GaussianNB & 0.0005 & 0.0006 & -0.0206 & 0.0219 & False & 0.5232 \\
+AdaBoost & kNN & 0.0098 & 0.0100 & -0.0106 & 0.0306 & False & 0.8310 \\
+AdaBoost & RandomForest & 0.0025 & 0.0026 & -0.0179 & 0.0229 & False & 0.5984 \\
+AdaBoost & GradientBoosting & 0.0194 & 0.0196 & 0.0017 & 0.0372 & True & 0.9836 \\
+\bottomrule
+\end{tabular}

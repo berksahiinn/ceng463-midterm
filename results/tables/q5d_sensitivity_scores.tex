@@ -1,0 +1,31 @@
+\begin{tabular}{llrlrr}
+\toprule
+scenario & winner & winner\_score & runner\_up & runner\_up\_score & winner\_changes \\
+\midrule
+base scores & GaussianNB & 0.988 & LogReg & 0.687 & False \\
+interpretability[LogReg] 4 -> 3 & GaussianNB & 0.988 & AdaBoost & 0.651 & False \\
+interpretability[LogReg] 4 -> 5 & GaussianNB & 0.950 & LogReg & 0.687 & False \\
+interpretability[GaussianNB] 4 -> 3 & GaussianNB & 0.938 & LogReg & 0.687 & False \\
+interpretability[GaussianNB] 4 -> 5 & GaussianNB & 0.988 & LogReg & 0.650 & False \\
+interpretability[kNN] 3 -> 2 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
+interpretability[kNN] 3 -> 4 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
+interpretability[RandomForest] 1 -> 2 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
+interpretability[AdaBoost] 3 -> 2 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
+interpretability[AdaBoost] 3 -> 4 & GaussianNB & 0.988 & AdaBoost & 0.701 & False \\
+interpretability[GradientBoosting] 2 -> 1 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
+interpretability[GradientBoosting] 2 -> 3 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
+simplicity[LogReg] 4 -> 3 & GaussianNB & 0.988 & LogReg & 0.654 & False \\
+simplicity[LogReg] 4 -> 5 & GaussianNB & 0.988 & LogReg & 0.721 & False \\
+simplicity[GaussianNB] 5 -> 4 & GaussianNB & 0.988 & LogReg & 0.721 & False \\
+simplicity[kNN] 3 -> 2 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
+simplicity[kNN] 3 -> 4 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
+simplicity[RandomForest] 2 -> 1 & GaussianNB & 0.988 & LogReg & 0.696 & False \\
+simplicity[RandomForest] 2 -> 3 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
+simplicity[AdaBoost] 3 -> 2 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
+simplicity[AdaBoost] 3 -> 4 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
+simplicity[GradientBoosting] 2 -> 1 & GaussianNB & 0.988 & LogReg & 0.696 & False \\
+simplicity[GradientBoosting] 2 -> 3 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
+extreme 1: GaussianNB -1, all others +1 (both criteria) & GaussianNB & 0.838 & LogReg & 0.721 & False \\
+extreme 2: GaussianNB = 1, all others = 5 (both criteria) & AdaBoost & 0.768 & GaussianNB & 0.738 & True \\
+\bottomrule
+\end{tabular}
