@@ -325,7 +325,18 @@
 \end{table}
 % TODO (you): interpret Table~\ref{tab:q3_tuning}, Figure~\ref{fig:q3_tuning}, Table~\ref{tab:q3_rf_sens}.
 
-% Tuning-grid table for Q4 goes here.
+\subsection*{Hyperparameter tuning of the tree models (Q4a--d)}
+% TODO (you): REPORT_TODO Q4.1 -- same protocol as Q2 (train split, same 5 folds, Macro-F1), no scaling for trees,
+% why both Q2 reference models (GaussianNB, LogReg) are included.
+
+\begin{table}[H]
+  \centering
+  \caption{Q4 hyperparameter search on the training split (5-fold \texttt{StratifiedKFold}, seed 463, the same folds
+           as in Q2): search space, number of candidates, selected hyperparameters, CV Macro-F1 (mean and standard
+           deviation over folds) and search time in seconds. Trees use the preprocessing pipeline without scaling.}
+  \label{tab:q4_tuning}
+  \resizebox{\linewidth}{!}{\tablefile{q4_tuning_summary}}
+\end{table}
 
 \paragraph{Computing environment.}
 Windows 11 Home, Intel Core i7-13650HX (20 logical cores), 15.7\,GB RAM, no GPU.
@@ -508,6 +519,138 @@ imbalanced-learn 0.14.2, matplotlib 3.11.2, seaborn 0.13.2.
 % TODO (you): interpret Table~\ref{tab:q3_val}, Figure~\ref{fig:q3_resid} and Table~\ref{tab:q3_test}.
 
 \subsection{Q4 -- Decision trees, bagging and boosting}
+
+\subsubsection*{Decision tree (Q4b)}
+% TODO (you): REPORT_TODO Q4.2 (tuning) and Q4.3 (at least three decision paths of the depth-3 tree).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q4b_dt_tuning}
+  \caption{Decision-tree tuning: CV Macro-F1 on the training split by maximum depth and splitting criterion, and by
+           \texttt{ccp\_alpha} and minimum leaf size.}
+  \label{fig:q4_dt_tuning}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q4b_tree_depth3}
+  \caption{Decision tree of depth 3 (trained on the training split for interpretability; not the tuned model).
+           Validation Macro-F1 0.681.}
+  \label{fig:q4_tree3}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Leaves of the depth-3 tree: decision path, predicted class, and number of rows and churn rate on
+           the training and validation splits.}
+  \label{tab:q4_leaves}
+  \resizebox{\linewidth}{!}{\tablefile{q4b_tree_depth3_leaves}}
+\end{table}
+
+\noindent Rules of the depth-3 tree (\texttt{export\_text}; weights = training rows [No, Churn]):
+\lstinputlisting{../results/tables/q4b_tree_depth3_rules.txt}
+% TODO (you): interpret Figure~\ref{fig:q4_dt_tuning}, Figure~\ref{fig:q4_tree3} and Table~\ref{tab:q4_leaves}.
+
+\subsubsection*{Random forest (Q4c)}
+% TODO (you): REPORT_TODO Q4.4 (train / OOB / validation) and Q4.5 (tree correlation, Lab 07 formula).
+% Report honestly that the measured correlation did not follow the expected order.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q4c_rf_tuning}
+  \caption{Random-forest tuning: CV Macro-F1 on the training split by \texttt{max\_features}, \texttt{max\_depth}
+           and number of trees.}
+  \label{fig:q4_rf_tuning}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Random forest for each \texttt{max\_features} setting (with the depth and number of trees that gave the best
+           CV score for that setting): 5-fold CV Macro-F1, and Macro-F1 on the training split, out-of-bag (OOB) and on
+           the validation split.}
+  \label{tab:q4_oob}
+  \resizebox{\linewidth}{!}{\tablefile{q4c_rf_train_oob_val}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Correlation between the trees of a random forest (depth 10, $B = 200$) on the validation split: mean
+           pairwise correlation $\rho$ of the trees' predicted probabilities, variance factor $\rho + (1-\rho)/B$
+           (Lab~07: $\mathrm{Var} = \sigma^2(\rho + (1-\rho)/B)$), share of disagreeing predictions, mean single-tree and
+           ensemble validation Macro-F1.}
+  \label{tab:q4_corr}
+  \resizebox{\linewidth}{!}{\tablefile{q4c_tree_correlation}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q4c_tree_correlation}
+  \caption{Tree correlation $\rho$ and single-tree vs.\ ensemble validation Macro-F1 for each \texttt{max\_features}
+           setting.}
+  \label{fig:q4_corr}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Correlation of the trees' errors on the validation split: correlation of predictions, of probability errors
+           and of misclassifications, mean single-tree and ensemble error rate.}
+  \label{tab:q4_err_corr}
+  \resizebox{\linewidth}{!}{\tablefile{q4c_tree_error_correlation}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q4c_tree_error_correlation}
+  \caption{Mean pairwise correlation between the trees of the random forest ($B = 200$, validation split) for each
+           \texttt{max\_features} setting: correlation of the predicted probabilities, of the probability errors and of
+           the misclassifications.}
+  \label{fig:q4_err_corr}
+\end{figure}
+% TODO (you): interpret Figure~\ref{fig:q4_rf_tuning}, Tables~\ref{tab:q4_oob}--\ref{tab:q4_err_corr} and
+% Figures~\ref{fig:q4_corr}, \ref{fig:q4_err_corr}.
+
+\subsubsection*{Boosting (Q4d)}
+% TODO (you): REPORT_TODO Q4.6 -- learning rate x number of estimators, staged curves, boosting vs bagging.
+% Note: validation curves are shown for illustration only; selection was made with CV.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q4d_boosting_tuning}
+  \caption{AdaBoost and gradient boosting: CV Macro-F1 on the training split for each combination of learning rate and
+           number of estimators.}
+  \label{fig:q4_boost_tuning}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q4d_staged_val_macro_f1}
+  \caption{Validation Macro-F1 as a function of the number of estimators (\texttt{staged\_predict}) for AdaBoost and
+           gradient boosting at each learning rate, compared with the running average of a random forest.}
+  \label{fig:q4_staged}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Staged validation curves: best validation Macro-F1, number of estimators at which it is reached, and
+           validation Macro-F1 after 400 estimators (random forest: no learning rate, shown as NaN).}
+  \label{tab:q4_staged}
+  \resizebox{\linewidth}{!}{\tablefile{q4d_staged_summary}}
+\end{table}
+% TODO (you): interpret Figures~\ref{fig:q4_boost_tuning}, \ref{fig:q4_staged} and Table~\ref{tab:q4_staged}.
+
+\subsubsection*{Comparison (Q4e)}
+% TODO (you): REPORT_TODO Q4.7 -- performance vs cost; CV vs validation; trees vs Q2 reference models.
+
+\begin{table}[H]
+  \centering
+  \caption{Tuned tree models and the two Q2 reference models: CV Macro-F1 (training split), validation Macro-F1,
+           accuracy, ROC-AUC and PR-AUC, training time (single refit of the selected setting on the training split) and
+           inference time (1{,}409 validation rows), in seconds, measured with \texttt{time.perf\_counter}.}
+  \label{tab:q4_comp}
+  \resizebox{\linewidth}{!}{\tablefile{q4e_comparison}}
+\end{table}
+% TODO (you): interpret Table~\ref{tab:q4_comp}.
+
 \subsection{Q5 -- Robustness and statistical comparison}
 
 % =================================================================
@@ -578,6 +721,45 @@ imbalanced-learn 0.14.2, matplotlib 3.11.2, seaborn 0.13.2.
   \label{fig:q3_hetero}
 \end{figure}
 % TODO (you): interpret Tables~\ref{tab:q3_largest}--\ref{tab:q3_hetero} and Figure~\ref{fig:q3_hetero}.
+
+\subsection*{Feature importance and its pitfalls (Q4e)}
+% TODO (you): REPORT_TODO Q4.8 -- at least two cases where importance is misleading, each supported by numbers
+% (correlated features, bias towards continuous features, one-hot splitting, importance is not causality).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q4e_importance}
+  \caption{Built-in impurity importance (MDI, training split, summed over the one-hot columns of each original feature;
+           left) and permutation importance (drop in validation Macro-F1, mean $\pm$ standard deviation over 10 repeats;
+           right) for the random forest (top) and gradient boosting (bottom).}
+  \label{fig:q4_imp}
+\end{figure}
+
+\begin{table}[H]
+  \centering
+  \caption{Impurity importance (summed over one-hot columns) and permutation importance on the validation split, with
+           the rank of each feature under both measures.}
+  \label{tab:q4_imp}
+  \resizebox{\linewidth}{!}{\tablefile{q4e_importance_mdi_vs_permutation}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{The twelve one-hot / numeric columns with the highest impurity importance for each model (before summing
+           over the one-hot columns of a feature).}
+  \label{tab:q4_onehot}
+  \small\tablefile{q4e_mdi_top_onehot_columns}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Permutation of the correlated numeric features \texttt{tenure}, \texttt{TotalCharges} and
+           \texttt{MonthlyCharges} alone and jointly (same random order within a group): drop in validation Macro-F1,
+           mean and standard deviation over 10 repeats.}
+  \label{tab:q4_group}
+  \resizebox{\linewidth}{!}{\tablefile{q4e_grouped_permutation}}
+\end{table}
+% TODO (you): interpret Figure~\ref{fig:q4_imp} and Tables~\ref{tab:q4_imp}--\ref{tab:q4_group}.
 
 \subsection*{Failure modes of the experimental design (Q1e)}
 % TODO (you): at least three failure modes (REPORT_TODO Q1e 3): what goes wrong, how it biases the results,
