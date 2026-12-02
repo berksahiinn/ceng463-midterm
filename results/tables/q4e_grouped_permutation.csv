@@ -1,0 +1,11 @@
+model,permuted,n_features,macro_f1_drop_mean,macro_f1_drop_std
+RandomForest,tenure,1,0.062166890226175754,0.009200697833352447
+RandomForest,TotalCharges,1,0.025267542794247023,0.00565474895355083
+RandomForest,MonthlyCharges,1,0.029529717076694495,0.009258144425881925
+RandomForest,tenure + TotalCharges,2,0.10047937288100295,0.010685754077300246
+RandomForest,tenure + TotalCharges + MonthlyCharges,3,0.11929890547607971,0.015427824418109495
+GradientBoosting,tenure,1,0.07239141467534255,0.012826825894541984
+GradientBoosting,TotalCharges,1,0.024619742647521814,0.00919592009359464
+GradientBoosting,MonthlyCharges,1,-0.007721533346453635,0.00828364969220425
+GradientBoosting,tenure + TotalCharges,2,0.08536482019501672,0.010886720013816175
+GradientBoosting,tenure + TotalCharges + MonthlyCharges,3,0.08314648684808813,0.009515289661355057

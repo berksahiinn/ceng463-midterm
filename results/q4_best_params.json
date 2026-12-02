@@ -1,0 +1,21 @@
+{
+  "DecisionTree": {
+    "clf__ccp_alpha": "0",
+    "clf__criterion": "entropy",
+    "clf__max_depth": "5",
+    "clf__min_samples_leaf": "20"
+  },
+  "RandomForest": {
+    "clf__max_depth": "10",
+    "clf__max_features": "0.5",
+    "clf__n_estimators": "400"
+  },
+  "AdaBoost": {
+    "clf__learning_rate": "0.5",
+    "clf__n_estimators": "400"
+  },
+  "GradientBoosting": {
+    "clf__learning_rate": "0.1",
+    "clf__n_estimators": "100"
+  }
+}

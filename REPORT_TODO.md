@@ -12,6 +12,7 @@ questions to answer; it contains no answers. Tick `[x]` when the paragraph is wr
 - [x] Insert Q1 tables/figures into `main.tex` (done 2026-11-25; each has a `% TODO (you)` marker for your text)
 - [ ] Final formatting pass: wide tables (resizebox), drop tables you do not discuss, fix `customerID` "most frequent" cell in the audit table
   - tiny tables so far: Tables 1, 5, 7 (Q1), the Q2 tuning / validation / class-weight / misclassified tables, the Q3 tuning and largest-residual tables
+  - Q4: tiny tables 26 (depth-3 leaves) and 28 (tree correlation, long column names); Figure 26 (staged curves) is wide and small — consider splitting or making it taller; the `export_text` rules listing breaks across pages
   - Q3 target summary table shows max as 5.0000 (4 decimals) although the value is 5.00001 → use more decimals for that table
 
 ## Q1a — Data audit (notebook `01_Q1_data_leakage.ipynb`, report Section 2)
@@ -77,5 +78,15 @@ questions to answer; it contains no answers. Tick `[x]` when the paragraph is wr
 - [ ] 7. **Q3 test:** single test result (RMSE 0.494, R² 0.812) next to validation (0.481, 0.825); comment on generalization; state that the test was run once (before the boundary check) and that nothing was changed afterwards
 - [ ] State the methodological decisions: RMSE as selection metric, final-model rule (validation RMSE), test with the model trained on train only (not prescribed by the exam text)
 
-## Q4 – Q5
-_(added as each question is completed)_
+## Q4 — Decision trees, bagging, boosting (notebook `04_Q4_trees_ensembles.ipynb`)
+- [ ] 1. **Q4a protocol:** same train split, same 5 folds and Macro-F1 as Q2; no scaling for trees (why); why both Q2 references (GaussianNB = Q2 final candidate, LogReg = best CV)
+- [ ] 2. **Q4b tuning:** best DT (entropy, depth 5, leaf 20, ccp_alpha 0); why gini/entropy/log_loss barely differ (log_loss = entropy in sklearn); effect of depth, leaf size and ccp_alpha (all lines merge at ccp_alpha 0.01) in bias–variance terms
+- [ ] 3. **Q4b depth-3 tree:** interpret **at least 3 decision paths** (`q4b_tree_depth3_leaves`, rules text); how to read one-hot splits; why leaves with churn rate 0.389 still predict "No"; train vs validation leaf rates; association ≠ causation
+- [ ] 4. **Q4c random forest:** best setting; train vs OOB vs validation vs CV (what OOB is and why it agrees); why the number of trees does not overfit
+- [ ] 5. **Q4c tree correlation:** Lab 07 formula Var = σ²(ρ + (1−ρ)/B); measured ρ (predictions and errors) did **not** follow the expected order (sqrt/log2 higher than 0.5/None) — report honestly, discuss what the measure captures; single tree vs forest gain (largest error reduction for sqrt/log2, smallest for plain bagging); high error correlation and irreducible error
+- [ ] 6. **Q4d boosting:** best AdaBoost / GB settings; learning_rate × n_estimators trade-off (heatmaps); staged curves: GB overfits with high learning rate (peak at 5–7 trees), AdaBoost locked at the majority class at small learning rate, RF flat; sequential error correction (bias) vs independent bagging (variance); why validation peaks are not used for selection
+- [ ] 7. **Q4e comparison:** CV vs validation Macro-F1, ROC-AUC, PR-AUC, training/inference time (single refit of the best setting, 1,409 rows; grid-search time not included); GB's CV–validation drop; trees vs simple Q2 models; small differences → Q5c
+- [ ] 8. **Q4e importance:** MDI (train, summed over one-hot) vs permutation (validation); **at least 2 misleading cases** with numbers: correlated tenure/TotalCharges/MonthlyCharges (single vs grouped permutation), MDI favouring continuous features (TotalCharges, gender, GB MonthlyCharges negative permutation), one-hot splitting (PaperlessBilling, Contract_Month-to-month), importance ≠ causality; meaning of negative permutation importance and of the error bars
+
+## Q5
+_(added when the question is completed)_

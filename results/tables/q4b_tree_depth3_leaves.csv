@@ -1,0 +1,9 @@
+leaf_id,rule,n_train,churn_rate_train,predicted,n_val,churn_rate_val
+3,Contract_Month-to-month = 0 AND InternetService_Fiber optic = 0 AND Contract_One year = 0,758,0.014511873350923483,No,251,0.00796812749003984
+4,Contract_Month-to-month = 0 AND InternetService_Fiber optic = 0 AND Contract_One year = 1,556,0.06115107913669065,No,173,0.08670520231213873
+6,Contract_Month-to-month = 0 AND InternetService_Fiber optic = 1 AND Contract_Two year = 0,322,0.18944099378881987,No,102,0.17647058823529413
+7,Contract_Month-to-month = 0 AND InternetService_Fiber optic = 1 AND Contract_Two year = 1,250,0.06,No,98,0.09183673469387756
+10,Contract_Month-to-month = 1 AND InternetService_Fiber optic = 0 AND tenure <= 9.50,529,0.389413988657845,No,215,0.3674418604651163
+11,Contract_Month-to-month = 1 AND InternetService_Fiber optic = 0 AND tenure > 9.50,515,0.1650485436893204,No,146,0.18493150684931506
+13,Contract_Month-to-month = 1 AND InternetService_Fiber optic = 1 AND TotalCharges <= 1778.20,735,0.6680272108843538,Churn,237,0.6455696202531646
+14,Contract_Month-to-month = 1 AND InternetService_Fiber optic = 1 AND TotalCharges > 1778.20,560,0.3892857142857143,No,187,0.37967914438502676

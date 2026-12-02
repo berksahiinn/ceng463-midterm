@@ -1,0 +1,22 @@
+|--- Contract_Month-to-month <= 0.50
+|   |--- InternetService_Fiber optic <= 0.50
+|   |   |--- Contract_One year <= 0.50
+|   |   |   |--- weights: [747.00, 11.00] class: 0
+|   |   |--- Contract_One year >  0.50
+|   |   |   |--- weights: [522.00, 34.00] class: 0
+|   |--- InternetService_Fiber optic >  0.50
+|   |   |--- Contract_Two year <= 0.50
+|   |   |   |--- weights: [261.00, 61.00] class: 0
+|   |   |--- Contract_Two year >  0.50
+|   |   |   |--- weights: [235.00, 15.00] class: 0
+|--- Contract_Month-to-month >  0.50
+|   |--- InternetService_Fiber optic <= 0.50
+|   |   |--- tenure <= 9.50
+|   |   |   |--- weights: [323.00, 206.00] class: 0
+|   |   |--- tenure >  9.50
+|   |   |   |--- weights: [430.00, 85.00] class: 0
+|   |--- InternetService_Fiber optic >  0.50
+|   |   |--- TotalCharges <= 1778.20
+|   |   |   |--- weights: [244.00, 491.00] class: 1
+|   |   |--- TotalCharges >  1778.20
+|   |   |   |--- weights: [342.00, 218.00] class: 0

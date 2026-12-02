@@ -1,0 +1,25 @@
+column,mdi,model
+Contract_Month-to-month,0.15400719874425636,RandomForest
+TotalCharges,0.15247181686647152,RandomForest
+tenure,0.14543966680277956,RandomForest
+MonthlyCharges,0.14123953660112992,RandomForest
+InternetService_Fiber optic,0.045961415175941135,RandomForest
+OnlineSecurity_No,0.04052731746921211,RandomForest
+TechSupport_No,0.04016625508357737,RandomForest
+PaymentMethod_Electronic check,0.02251657652246647,RandomForest
+PaperlessBilling_No,0.011859805748100118,RandomForest
+PaperlessBilling_Yes,0.011664979774592747,RandomForest
+OnlineBackup_No,0.011436822404619457,RandomForest
+MultipleLines_No,0.011352196181678242,RandomForest
+Contract_Month-to-month,0.37335319583662935,GradientBoosting
+tenure,0.12802199018530927,GradientBoosting
+TotalCharges,0.11224990165763848,GradientBoosting
+MonthlyCharges,0.09371532576767487,GradientBoosting
+InternetService_Fiber optic,0.08138149927232011,GradientBoosting
+OnlineSecurity_No,0.0537424992626061,GradientBoosting
+PaymentMethod_Electronic check,0.04013976054114786,GradientBoosting
+TechSupport_No,0.036369233963903125,GradientBoosting
+MultipleLines_No,0.014872594675900755,GradientBoosting
+PaperlessBilling_No,0.00904285376916513,GradientBoosting
+Contract_One year,0.007755881834468592,GradientBoosting
+OnlineBackup_No,0.007637644541483136,GradientBoosting
