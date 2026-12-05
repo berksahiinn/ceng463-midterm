@@ -433,7 +433,6 @@ practice, but their influence is examined in the residual analysis.
 \section{Methods and experimental design}
 \label{sec:methods}
 % Q1--Q5: models, pipelines, what is compared and why.
-% TODO (you): methods of Q5 (models, what is compared and why).
 
 \paragraph{Q2 -- simple classifiers.} \texttt{DummyClassifier(most\_frequent)} as the reference that every model must
 beat; logistic regression (L2, \texttt{lbfgs}); two naive Bayes variants, because the data mix numeric and categorical
@@ -451,6 +450,10 @@ a decision-tree regressor and a random-forest regressor (200 trees). Complexity 
 (depth-3 trees) on the churn task with the preprocessing pipeline without scaling, compared with the two Q2 reference
 models (Gaussian NB, the Q2 final candidate; logistic regression, the best Q2 model on CV). Impurity importance is
 cross-checked with permutation importance on validation.
+
+\paragraph{Q5 -- selection.} Six frozen candidates (logistic regression, Gaussian NB, $k$-NN, random forest, AdaBoost,
+gradient boosting) are compared on the same CV folds, under corrupted validation inputs, with a paired bootstrap on
+validation, and in a multi-criteria table; the frozen candidates are evaluated once on the test split.
 
 \paragraph{Protocol (Figure~\ref{fig:protocol}).} The raw data are split once, stratified on \texttt{Churn}, into
 train / validation / test (60/20/20, seed 463) and the indices are saved (notebook 00), so all notebooks use exactly
@@ -1324,8 +1327,10 @@ interactions left for trees to exploit.
 \subsection{Q5 -- Robustness and statistical comparison}
 
 \subsubsection*{Cross-validated comparison on the same folds (Q5a)}
-% TODO (you): REPORT_TODO Q5.1 -- differences vs fold-to-fold spread, paired fold lines, fold wins,
-% selection bias of the CV means, CV ranking vs validation ranking.
+Six finalized candidates enter Q5: three from Q2 (logistic regression and Gaussian NB as linear/probabilistic methods,
+$k$-NN) and three ensembles from Q4 (random forest, AdaBoost, gradient boosting). They are loaded with their tuned
+hyperparameters (not re-tuned; the loaded models reproduce the saved validation scores) and evaluated on the same five
+folds.
 
 \begin{table}[H]
   \centering
@@ -1350,13 +1355,34 @@ interactions left for trees to exploit.
   \label{tab:q5_wins}
   \resizebox{\linewidth}{!}{\tablefile{q5a_fold_wins}}
 \end{table}
-% TODO (you): interpret Table~\ref{tab:q5_cv}, Figure~\ref{fig:q5_cv} and Table~\ref{tab:q5_wins}.
+\paragraph{Means and spread (Table~\ref{tab:q5_cv}).} Logistic regression has the highest CV Macro-F1 (0.746 $\pm$
+0.022), followed by a tight group of $k$-NN (0.737 $\pm$ 0.010), gradient boosting (0.736 $\pm$ 0.019), AdaBoost (0.736
+$\pm$ 0.024) and random forest (0.734 $\pm$ 0.021); Gaussian NB is last (0.716 $\pm$ 0.011). The range of the top five
+means (0.012) is smaller than the fold-to-fold standard deviation of most models (0.019--0.024), so judged by means and
+standard deviations alone the models are not distinguishable. Gaussian NB has the lowest mean; the paired view below
+shows that it is also consistently lower. The CV means equal the values found during tuning, as they must.
+
+\paragraph{Paired view (Figure~\ref{fig:q5_cv}, Table~\ref{tab:q5_wins}).} Because all models use the same folds, the
+fold-to-fold variation is largely \emph{shared}: folds 2 and 4 are hard for almost every model (e.g.\ logistic
+regression 0.726 and 0.722 vs.\ 0.776 in fold 1; the exception is $k$-NN, whose fold-4 score is about average) and
+folds 1 and 3 are the easiest for most models, so the grey lines run largely parallel. Comparing within folds is
+therefore more informative than comparing the means with their standard deviations. Logistic regression beats every
+other candidate in at least 4 of the 5 folds (Gaussian NB in all 5), while Gaussian NB beats another model in only 1 of
+25 comparisons. Among the ensembles and $k$-NN the picture is mostly mixed (2--3 wins of 5); the exception is gradient
+boosting, which beats AdaBoost and the random forest in 4 of 5 folds, although by small margins.
+
+\paragraph{Selection bias and CV vs.\ validation.} The same folds were used to \emph{choose} the hyperparameters, so
+each CV mean is the maximum over a grid and slightly optimistic; models with larger grids (e.g.\ random forest: 48
+candidates; $k$-NN: 36) can profit more from this. The validation scores of all candidates are indeed lower than their
+CV means except for Gaussian NB (0.725 vs.\ 0.716), and the validation ranking is different: AdaBoost 0.726, Gaussian NB
+0.725, random forest 0.723, logistic regression 0.722, $k$-NN 0.716, gradient boosting 0.706. The best CV model is only
+fourth on validation and the worst CV candidate is second --- for differences of this size (about 0.01) the two
+estimates simply disagree.
 
 % =================================================================
 \section{Error analysis, robustness, uncertainty and limitations}
 \label{sec:error}
 % Q2e, Q3e, Q5b, Q5c.
-% TODO (you)
 
 \subsection*{Error analysis of the final classification candidate (Q2e)}
 The finalized Q2 candidate (Gaussian NB, threshold 0.5) misclassifies 276 of the 1{,}409 validation customers (185 false
@@ -1565,8 +1591,16 @@ random variation; the error bars (standard deviation over 10 repeats, between 0 
 Table~\ref{tab:q4_imp}) show that importances below about 0.01 cannot be ranked reliably.
 
 \subsection*{Robustness to corrupted inputs (Q5b)}
-% TODO (you): REPORT_TODO Q5.2 -- design (MCAR, nested masks, generated once, same set for all models, models
-% trained on clean data), degradation per model, plausible reasons, limits of the simulation.
+\textbf{Design.} The realistic scenario studied is \emph{missing feature values} at prediction time (e.g.\ incomplete
+records from a CRM system), with numeric noise as a second experiment. All models stay as trained on the clean training
+split; only the validation inputs are corrupted. Missing values: each of the 19 feature cells is set to missing
+completely at random (MCAR) with probability 0, 10, 30 and 50\%; one uniform random number per cell is drawn once (seed
+463), so the masks are \emph{nested} (a cell missing at 10\% is also missing at 30\% and 50\%), and the pipelines'
+imputers (training median / most frequent value) fill the gaps. Noise: Gaussian noise with $\sigma$ = 0, 0.1, 0.3, 0.5
+training standard deviations is added to the three numeric features, again from a single random matrix. Exactly the
+same corrupted sets and the same 1{,}409 rows are given to every model. Table~\ref{tab:q5_corr_check} confirms that the
+realised missing shares (9.9\%, 29.7\%, 50.0\%) and noise magnitudes match the design (the clean data already contain
+0.004\% missing cells, the one blank \texttt{TotalCharges}).
 
 \begin{table}[H]
   \centering
@@ -1608,10 +1642,45 @@ Table~\ref{tab:q4_imp}) show that importances below about 0.01 cannot be ranked 
   \label{tab:q5_rob_sum}
   \resizebox{\linewidth}{!}{\tablefile{q5b_robustness_summary}}
 \end{table}
-% TODO (you): interpret Figure~\ref{fig:q5_rob} and Tables~\ref{tab:q5_corr_check}--\ref{tab:q5_rob_sum}.
+\paragraph{Missing values (Table~\ref{tab:q5_missing}, Figure~\ref{fig:q5_rob} left).} All models lose performance, but
+at very different speeds. \textbf{Gaussian NB is the most robust}: 0.725 $\rightarrow$ 0.724 / 0.704 / 0.694 at
+10/30/50\% (mean drop 0.018), followed by $k$-NN (0.027) and gradient boosting (0.033). AdaBoost (0.053) and the random
+forest (0.057) fall to 0.616 and 0.621 at 50\%; at 10\% AdaBoost is almost unaffected (0.726), while the random forest
+already loses 0.016. \textbf{Logistic regression is the most fragile}: 0.694 already at 10\% and 0.568 at 50\% (mean
+drop 0.095; ROC-AUC 0.837 $\rightarrow$ 0.648). Plausible reasons (not tested separately): naive Bayes adds the evidence
+of each feature independently, so replacing one value by the most typical value removes that piece of evidence but
+leaves the others intact. Logistic regression with \texttt{C} = 1000 is practically unregularised and probably has
+large, partly compensating coefficients for the correlated numeric features and the duplicated dummies (Q1a); imputing
+only one member of such a group with the median breaks the compensation and produces extreme scores. The tree ensembles
+depend heavily on a few strong features (\texttt{Contract}, \texttt{tenure}); when these are imputed with the most
+frequent value / median, the key splits are lost.
+
+\paragraph{Shift of the predictions.} Imputation turns a customer into a more ``typical'' one, and the models react in
+opposite directions: the share of predicted churners rises for logistic regression (22.6\% $\rightarrow$ 35.0\% at
+50\%), $k$-NN (24.4\% $\rightarrow$ 40.2\%) and Gaussian NB (19.9\% $\rightarrow$ 29.0\%), but falls for AdaBoost
+(21.2\% $\rightarrow$ 15.4\%) and the random forest (21.1\% $\rightarrow$ 16.3\%), while gradient boosting stays at about
+20\%. A plausible explanation: the most frequent contract is month-to-month, which pushes linear and probabilistic
+models towards churn, whereas the median tenure (29 months) moves customers away from the trees' high-risk ``short
+tenure'' leaves. The same corruption therefore causes different kinds of errors depending on the model.
+
+\paragraph{Numeric noise (Table~\ref{tab:q5_noise}, Figure~\ref{fig:q5_rob} right).} Noise on the three numeric features
+is much less harmful. $k$-NN (drop 0.001) and gradient boosting (0.000) are practically insensitive --- $k$-NN averages
+over 61 neighbours, and gradient boosting's thresholds on these features are coarse; the random forest, Gaussian NB and
+AdaBoost lose 0.012--0.018. Logistic regression is again the most sensitive (0.722 $\rightarrow$ 0.632 at
+$\sigma = 0.5$), probably for the same reason: noise added independently to the three collinear features can upset the
+balance between their coefficients.
+
+\paragraph{Limits.} MCAR is the simplest missingness mechanism; in reality values are often missing for a reason (e.g.\
+new customers without \texttt{TotalCharges}), which could help or hurt differently. Corrupting all features with the
+same probability ignores that some fields are more reliable than others; the noise is Gaussian and independent; and all
+results are on one validation split without retraining on corrupted data (models were not given a chance to learn with
+missing values).
 
 \subsection*{Uncertainty of the validation comparison: paired bootstrap (Q5c)}
-% TODO (you): REPORT_TODO Q5.3 -- what the intervals show and what the bootstrap does NOT show.
+\textbf{Design.} Sampling unit: one validation customer. The 1{,}409 validation rows are resampled with replacement
+$B = 5{,}000$ times (seed 463). In every resample all models are scored on the \emph{same} rows (paired design) using
+their fixed validation predictions, and the difference in Macro-F1 is recorded; the 95\% percentile interval of these
+differences is reported. The models are not refitted.
 
 \begin{table}[H]
   \centering
@@ -1646,7 +1715,30 @@ Table~\ref{tab:q4_imp}) show that importances below about 0.01 cannot be ranked 
            intervals.}
   \label{fig:q5_forest}
 \end{figure}
-% TODO (you): interpret Tables~\ref{tab:q5_ci}, \ref{tab:q5_pairs} and Figures~\ref{fig:q5_hist}, \ref{fig:q5_forest}.
+\paragraph{Individual intervals (Table~\ref{tab:q5_ci}).} Each model's validation Macro-F1 has a 95\% interval about
+$\pm 0.027$ wide (e.g.\ AdaBoost 0.726 [0.699, 0.752], gradient boosting 0.706 [0.678, 0.734]). All six intervals
+overlap heavily; with 1{,}409 rows and only 374 churners the validation score itself is uncertain by a few hundredths.
+
+\paragraph{Paired differences (Table~\ref{tab:q5_pairs}, Figures~\ref{fig:q5_hist}, \ref{fig:q5_forest}).} The paired
+intervals are narrower than the individual ones, because both models are scored on the same resampled customers and the
+``easy'' or ``hard'' resamples affect them in the same way, so this common variation cancels in the difference.
+Compared with the best validation model (AdaBoost), the differences to Gaussian NB (+0.0005, 95\% CI [$-0.021$, 0.022]),
+the random forest (+0.003), logistic regression (+0.003) and $k$-NN (+0.010) all have intervals that contain 0. Of all
+15 pairs, only \textbf{AdaBoost $-$ gradient boosting} (+0.019, CI [0.002, 0.037], AdaBoost better in 98.4\% of the
+resamples) excludes 0; random forest, Gaussian NB and logistic regression vs.\ gradient boosting come close (better in
+94--97\% of the resamples) but their intervals still include 0.
+
+\paragraph{What the interval permits and does not permit.} It permits the statement that, \emph{for these fixed fitted
+models and customers drawn like the validation customers}, the five best candidates cannot be ranked: all their
+pairwise differences are about 0.01 or less and every corresponding interval includes 0. Differences around
+0.016--0.019 (the ensembles, Gaussian NB and logistic regression vs.\ gradient boosting) lie at the border: only one of
+them (AdaBoost $-$ gradient boosting) excludes 0. It does \emph{not} show (i) the variability due to training (another
+training sample or seed could change the models; nothing was refitted); (ii) performance on a different population or
+later time period; (iii) a corrected conclusion over multiple comparisons --- with 15 pairs, about one interval would be
+expected to exclude 0 by chance at the 95\% level, so the single significant pair is weak evidence; and (iv) practical
+relevance --- whether a difference of 0.019 Macro-F1 matters depends on the costs of missed churners and false alarms,
+which a significance statement does not capture. It also says nothing about the CV comparison, where gradient boosting
+was among the best.
 
 \subsection*{Failure modes of the experimental design (Q1e)}
 The audit table (Table~\ref{tab:q1e_audit}) records the findings that shaped the design: the \texttt{customerID} note led
@@ -1697,15 +1789,41 @@ to interpret results. Even with correct code, the following failure modes could 
 \section{Final model-selection rationale and test-set evaluation}
 \label{sec:final}
 % Q5d, Q5e: frozen configurations, selection rule, single test evaluation.
-% TODO (you)
-
-% !!! Remove this red note once the scores and weights are confirmed and the tables below are regenerated.
-\noindent\textcolor{red}{\textbf{PROVISIONAL:} the interpretability and simplicity scores used in the tables of
-this section are provisional and must be reviewed and confirmed by the student before freezing (see REPORT\_TODO Q5).}
+Because the five best candidates cannot be separated by predictive performance alone (Q5a, Q5c), the final choice is
+based on a multi-criteria comparison whose rule was fixed before the test split was opened.
 
 \subsection*{Multi-criteria comparison (Q5d)}
-% TODO (you): REPORT_TODO Q5.4 -- describe the rubric and justify every score and every weight in your own words;
-% normalisation (min-max, log10 for times); sensitivity to weights and to scores.
+\paragraph{Criteria.} Five criteria, each min--max normalised to $[0, 1]$ over the six candidates (1 = best):
+(1) \textbf{performance}: validation Macro-F1; (2) \textbf{robustness}: mean Macro-F1 drop under 10/30/50\% missing
+values (Q5b; lower is better); (3) \textbf{interpretability}: score 1--5; (4) \textbf{cost}: median training and
+inference time of 5 repetitions, each on a log$_{10}$ scale, normalised and averaged; (5) \textbf{implementation
+simplicity}: score 1--5. Times are compared on a log scale because they differ by two orders of magnitude; on a linear
+scale all fast models would get $\approx 1$ and only the slowest would differ.
+
+\paragraph{Interpretability scores (1--5).} Rubric: can a non-specialist understand how a single prediction is made,
+and can the global effect of each feature be read directly from the model?
+Logistic regression \textbf{5}: one coefficient per feature with a direct log-odds interpretation.
+Gaussian NB \textbf{4}: each prediction is a product of per-feature class likelihoods that can be shown individually,
+but the independence assumption and the strong smoothing make the probabilities less intuitive.
+$k$-NN \textbf{3}: a prediction can be explained by showing the 61 most similar customers, but there is no global model.
+Random forest and AdaBoost \textbf{2}: hundreds of trees / stumps; only importances and partial plots give an overview.
+Gradient boosting \textbf{1}: an additive sequence of 100 depth-3 trees fitted to residuals of the log-odds, the least
+transparent model.
+
+\paragraph{Simplicity scores (1--5).} Rubric: number of hyperparameters and their sensitivity, preprocessing
+requirements, and how easily the model can be re-implemented, maintained and deployed. Logistic regression and Gaussian
+NB \textbf{5}: one or two parameters, trained in milliseconds, prediction is a short formula. $k$-NN \textbf{4}: simple
+idea, but needs scaling and must store the whole training set. Random forest and AdaBoost \textbf{3}: several
+interacting parameters (and, for the random forest, a large model file of about 19~MB). Gradient boosting \textbf{2}:
+the most sensitive to the learning-rate/number-of-trees combination (overfits quickly, Q4d) and therefore the hardest
+to maintain.
+
+\paragraph{Weights.} Performance \textbf{0.35} (the purpose of the model, but differences are small and uncertain, so
+it should not dominate completely); robustness \textbf{0.20} (incomplete customer records are realistic in
+production); interpretability \textbf{0.15} (a retention team must understand why a customer is flagged); cost
+\textbf{0.15} and simplicity \textbf{0.15} (all models are cheap in absolute terms, but maintenance matters for a
+long-lived business model). The weights and scores were confirmed before freezing and are stored in
+\texttt{frozen\_configs.json}.
 
 \begin{table}[H]
   \centering
@@ -1728,7 +1846,7 @@ this section are provisional and must be reviewed and confirmed by the student b
   \centering
   \caption{Criteria min--max normalised to 0--1 over the six candidates (1 = best; times on a log10 scale, cost =
            mean of the normalised training and inference time), weighted score with the base weights
-           0.40 / 0.20 / 0.15 / 0.15 / 0.10, and rank.}
+           0.35 / 0.20 / 0.15 / 0.15 / 0.15, and rank.}
   \label{tab:q5_norm}
   \resizebox{\linewidth}{!}{\tablefile{q5d_criteria_normalised}}
 \end{table}
@@ -1764,12 +1882,101 @@ this section are provisional and must be reviewed and confirmed by the student b
   \label{tab:q5_scores}
   \resizebox{\linewidth}{!}{\tablefile{q5d_sensitivity_scores}}
 \end{table}
-% TODO (you): interpret Tables~\ref{tab:q5_cost}--\ref{tab:q5_scores} and Figure~\ref{fig:q5_mc}.
+\paragraph{Result (Tables~\ref{tab:q5_raw}, \ref{tab:q5_norm}; Figure~\ref{fig:q5_mc}).} \textbf{Gaussian NB has the
+highest weighted score (0.953)}, far ahead of logistic regression (0.728), $k$-NN (0.616), AdaBoost (0.555), the random
+forest (0.494) and gradient boosting (0.253). Gaussian NB is second in performance (0.9737 normalised; only 0.0005
+Macro-F1 below AdaBoost), the most robust model (1.0), the cheapest (1.0) and among the simplest, and it loses only on
+interpretability (0.75). Logistic regression is equally simple and interpretable but is the least robust model (0),
+which costs it 0.20. AdaBoost wins performance but is slow and complex. Gradient boosting has the lowest validation
+Macro-F1 and therefore 0 on performance as well as on interpretability and simplicity.
+
+\paragraph{Side effect of min--max normalisation.} The normalisation stretches small raw differences to the full
+range: the validation Macro-F1 values span only 0.706--0.726 (0.019), yet gradient boosting gets 0 and AdaBoost 1 for
+performance, while the robustness drops span 0.018--0.095. A criterion with tiny raw differences can therefore carry as
+much weight as one with large differences, and changing one model's value (the minimum or maximum) rescales all
+others. This favours models that are extreme on some criterion and should be kept in mind when reading the scores.
+
+\paragraph{Sensitivity to the weights (Tables~\ref{tab:q5_oat}, \ref{tab:q5_rand}).} Multiplying any single weight by
+0.5 or 1.5 (then renormalising) never changes the winner: Gaussian NB wins in all 10 scenarios. Under 1{,}000 random
+weightings (uniform on the simplex) Gaussian NB wins 91.5\% (mean rank 1.09) and logistic regression the remaining
+8.5\%; no ensemble or $k$-NN ever wins. Logistic regression can only win when robustness receives a very small weight
+and interpretability a large one.
+
+\paragraph{Sensitivity to the scores (Table~\ref{tab:q5_scores}).} Changing any single interpretability or simplicity
+score by $\pm 1$ never changes the winner (Gaussian NB stays between 0.903 and 0.991, the runner-up at most 0.728). Even
+the extreme scenario ``Gaussian NB $-1$, all others $+1$ on both criteria'' keeps Gaussian NB on top (0.816 vs.\
+0.728). Only the artificial scenario ``Gaussian NB = 1 and all others = 5'' makes AdaBoost win. The choice is therefore
+stable with respect to the subjective parts of the table.
+
+\paragraph{Timings.} Table~\ref{tab:q5_cost} confirms the Q4e costs: training time ranges from 0.02~s (Gaussian NB) to
+2.05~s (random forest), and the minimum-to-maximum range over 5 repetitions is small, so the ordering of the costs is
+reliable. The tables show a later re-run of the notebook (after the test; the frozen configuration was not
+overwritten), in which the timings were measured again. The weighted scores stored at freezing time (Gaussian NB 0.953,
+logistic regression 0.730 instead of 0.728; random weightings 913 vs.\ 915 wins for Gaussian NB) differ by at most
+0.002, and the ranking is identical.
 
 \subsection*{Frozen configuration and single test evaluation (Q5e)}
-% To be added after the freeze and the single test run: selection rule (results/frozen_configs.json),
-% table q5e_test_results, confusion matrix q5e_test_confusion_selected.
-% TODO (you): REPORT_TODO Q5.5 and Q5.6 -- final selection, test result, limitations and threats to validity.
+\paragraph{Frozen rule.} Before the test split was opened, the following was stored in \texttt{frozen\_configs.json}
+(2026-12-05, with SHA-256 fingerprints of the split file and of every model file): the hyperparameters of all six
+candidates, the weights and scores above, and the rule ``\emph{final model = candidate with the highest weighted
+multi-criteria score of Q5d with the base weights; ties broken by validation Macro-F1; decision threshold 0.5; models
+trained on the training split only}''. By this rule the \textbf{selected model is Gaussian NB}
+(\texttt{var\_smoothing} = 3). All frozen candidates were then evaluated \textbf{once} on the 1{,}409 test rows; nothing
+was changed afterwards.
+
+\begin{table}[H]
+  \centering
+  \caption{Single evaluation of all frozen candidates on the test split (models trained on the training split only,
+           threshold 0.5): validation Macro-F1, test Macro-F1 with its 95\% bootstrap interval (B = 5000), accuracy,
+           churn F1, ROC-AUC and PR-AUC.}
+  \label{tab:q5_test}
+  \resizebox{\linewidth}{!}{\tablefile{q5e_test_results}}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Confusion matrix of the selected model (Gaussian NB) on the test split.}
+  \label{tab:q5_test_cm}
+  \small\tablefile{q5e_test_confusion_selected}
+\end{table}
+
+\paragraph{Test results (Tables~\ref{tab:q5_test}, \ref{tab:q5_test_cm}).} The selected Gaussian NB reaches a test
+Macro-F1 of \textbf{0.701} (95\% CI [0.672, 0.728]), accuracy 79.0\%, churn F1 0.538, ROC-AUC 0.821 and PR-AUC 0.625.
+It finds 172 of 374 churners (recall 46\%) with 94 false alarms (precision 65\%). Compared with validation (0.725) its
+Macro-F1 is 0.024 lower, a drop that lies within the width of its interval but is the largest of all candidates. On
+test, gradient boosting --- the weakest candidate on validation --- is best (0.733, CI [0.705, 0.759]), followed by
+AdaBoost (0.722), logistic regression (0.720), $k$-NN (0.714) and the random forest (0.714); the Dummy reference stays at
+0.423. For Gaussian NB and gradient boosting the order is thus reversed (validation 0.725 vs.\ 0.706, test 0.701 vs.\
+0.733). This is consistent with Q5c: differences of about 0.01 cannot be separated on a 1{,}409-row split, and even the
+only validation difference whose interval excluded 0 (AdaBoost $-$ gradient boosting, $+0.019$) is reversed on test
+($-0.011$), which illustrates why that single significant pair out of 15 was weak evidence. The selected model's
+validation score was probably partly a favourable draw (``winner's curse''). The test result is reported as it is; the
+selection was \emph{not} revised, since doing so would use the test set for selection. Gaussian NB remains a defensible
+choice in the multi-criteria sense (robust, cheap, transparent), but users should expect a Macro-F1 of about 0.70 and a
+churn recall below 50\% at threshold 0.5; a threshold chosen on training OOF predictions (Q2d) would be the first
+improvement in a future iteration.
+
+\subsection*{Limitations and threats to validity}
+\begin{itemize}
+  \item \textbf{Single split.} All validation and test conclusions rest on one 60/20/20 split; Q5c and the test results
+        show that this split alone cannot rank models that differ by about 0.01 or less, and differences up to about
+        0.02 are only borderline. Repeated or nested CV would give more stable comparisons.
+  \item \textbf{Selection bias.} CV means are maxima over tuning grids and therefore optimistic; the validation set was
+        used for many comparisons and for the final-candidate rules, so the validation scores of the selected models
+        are optimistic too (the test drop of Gaussian NB illustrates this).
+  \item \textbf{Multiple comparisons.} 15 pairwise bootstrap intervals were computed without correction.
+  \item \textbf{Subjective criteria.} Interpretability and simplicity scores and the weights are judgements; the
+        sensitivity analysis shows the choice is stable, but a different stakeholder could reasonably weigh performance
+        more and choose another model. Min--max normalisation exaggerates small raw differences.
+  \item \textbf{Synthetic corruption.} Robustness was tested with MCAR missing values and Gaussian noise only.
+  \item \textbf{Threshold.} All candidates were compared at the default threshold 0.5, which is not optimal for the
+        compressed Gaussian NB probabilities or for the business costs of churn.
+  \item \textbf{Timing noise.} Times were measured on one laptop (Section~\ref{sec:validation}) and depend on hardware
+        and load.
+  \item \textbf{External validity.} The churn data are a fictional IBM sample and a cross-sectional snapshot (possible
+        information from the future in \texttt{tenure}/\texttt{TotalCharges}); the housing data are from 1990 and
+        top-coded. Results may not transfer to other companies or periods.
+\end{itemize}
 
 % =================================================================
 \section{LLM Usage Disclosure}

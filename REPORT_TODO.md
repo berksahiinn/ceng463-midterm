@@ -95,6 +95,7 @@ questions to answer; it contains no answers. Tick `[x]` when the paragraph is wr
 - [ ] 8. **Q4e importance:** MDI (train, summed over one-hot) vs permutation (validation); **at least 2 misleading cases** with numbers: correlated tenure/TotalCharges/MonthlyCharges (single vs grouped permutation), MDI favouring continuous features (TotalCharges, gender, GB MonthlyCharges negative permutation), one-hot splitting (PaperlessBilling, Contract_Month-to-month), importance ≠ causality; meaning of negative permutation importance and of the error bars
 
 ## Q5 — Robustness, statistical comparison, model selection (notebook `05_Q5_robustness_selection.ipynb`)
+> ✅ **Q5 text written by the student and placed in `main.tex` (2026-12-05)** (Sections 3, 5.5, 6, 7 incl. Q5e test tables and limitations); red PROVISIONAL note removed; scores/weights justified by the student. Remaining: Section 1 (motivation, research questions, Telco paragraph), Section 8 LLM disclosure, title page, `\nocite{*}`.
 
 ### ⚠️ MUST DO before the Q5e freeze / test: interpretability and simplicity scores
 - [ ] The scores in the "Student input" cell of Q5d are **PROVISIONAL** (filled from a rubric suggested by Claude on 2026-12-02 because the student asked for a starting point). Review the rubric and every score; change any value you do not agree with (rubric: `CALISMA_NOTLARI.md` → Q5d "Puanlama ölçeği").
