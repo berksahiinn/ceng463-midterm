@@ -15,6 +15,9 @@ questions to answer; it contains no answers. Tick `[x]` when the paragraph is wr
   - Q4: tiny tables 26 (depth-3 leaves) and 28 (tree correlation, long column names); Figure 26 (staged curves) is wide and small — consider splitting or making it taller; the `export_text` rules listing breaks across pages
   - Q3 target summary table shows max as 5.0000 (4 decimals) although the value is 5.00001 → use more decimals for that table
 
+> ✅ **Q1a–Q1e text written by the student and placed in `main.tex` (2026-12-05)**, numbers checked against the result
+> tables, factual corrections applied. Also done: Section 4 validation scheme. Remaining for Q1: final formatting pass only.
+
 ## Q1a — Data audit (notebook `01_Q1_data_leakage.ipynb`, report Section 2)
 - [ ] 1. **Imbalance:** exact class ratio; what it implies for metrics (accuracy of the majority-class baseline)
 - [ ] 2. **Missing values:** how many, which column, what the affected rows share (`tenure`, `Contract`); unknown vs. structurally missing; is median imputation sensible for them?

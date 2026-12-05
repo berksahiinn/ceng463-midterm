@@ -50,8 +50,16 @@
 % Q1a, Q1c, Q1d, Q1e.
 
 \subsection{Data audit (Q1a, Q1e)}
-% TODO (you): domain, target, feature types, sample count; audit findings (REPORT_TODO Q1a 1-7, Q1e 1).
-% State the protocol: descriptive checks on the full data, target-related analysis on train only.
+\paragraph{Protocol.} Purely descriptive data-quality checks (types, missing values, duplicates, ranges, category
+levels) fit nothing and do not use the target, so they were computed on all 7{,}043 rows. Every analysis that
+involves the target and could influence a modelling decision (churn rate per category, Figure~\ref{fig:q1a_churn_by_cat})
+was computed on the training split only (4{,}225 rows). The contents of the test split were never inspected; only its
+size and class ratio were printed when the split was created.
+
+\paragraph{Overview.} Table~\ref{tab:q1e_audit} summarises every column: 1 identifier, 3 numeric features, 16
+categorical features and the target. \texttt{SeniorCitizen} is stored as 0/1 but is a yes/no attribute and is
+therefore treated as categorical. No category level is rare (the smallest level, \texttt{PhoneService = No}, still
+covers 9.7\% of the rows), so no level had to be merged.
 
 \begin{table}[H]
   \centering
@@ -99,10 +107,97 @@
   \label{tab:q1a_dependent}
   \resizebox{\linewidth}{!}{\tablefile{q1a_dependent_categories}}
 \end{table}
-% TODO (you): interpret Tables~\ref{tab:q1e_audit}--\ref{tab:q1a_dependent} and Figure~\ref{fig:q1a_class_scatter}.
+\paragraph{Class imbalance.} 26.5\% of the customers churned (ratio about 1\,:\,2.8). A classifier that always predicts
+``No'' is already 73.5\% accurate but never finds a single churner; its Macro-F1 is only 0.42. Accuracy alone is
+therefore misleading here, and Macro-F1 (which weighs both classes equally) is used as the selection metric
+throughout, complemented by per-class recall/precision and PR-AUC.
+
+\paragraph{Missing values.} Only \texttt{TotalCharges} has missing values: 11 rows (0.16\%) contain a blank string
+instead of a number, which is why the column is stored as text. Table~\ref{tab:q1a_blank} shows that all 11 rows have
+\texttt{tenure = 0} and a one- or two-year contract and none of them churned: these are brand-new customers who have not
+been billed yet. The value is therefore \emph{structurally} missing (its true value is essentially 0), not unknown. Ten
+of the rows fall in the training split and one in the validation split. Median imputation (Section~\ref{sec:preproc}) gives them a total of 1{,}399.35~USD, which is not realistic for a customer with zero tenure; because only 0.16\%
+of the rows are affected the effect on any model is negligible, but the choice is discussed below as a design
+decision.
+
+\paragraph{Duplicates.} There are no duplicated rows and no duplicated \texttt{customerID}s
+(Table~\ref{tab:q1a_duplicates}). Without the identifier, however, 73 rows form 33 groups of customers with identical
+feature values (40 extra copies); in 18 of these groups the customers have \emph{different} churn labels. Identical
+profiles are plausible for real, different customers: the features are mostly coarse yes/no attributes, and short-tenure
+customers with a standard package easily coincide. The conflicting labels show that they are not copy errors and also
+that the features cannot separate all customers perfectly (irreducible error). 21 of the groups are spread over more
+than one split (Table~\ref{tab:q1e_dup_splits}); this concerns at most 28 rows per pair of splits (28 for
+train--validation, 28 for train--test, 11 for validation--test), so any optimism it could create is negligible, but it is discussed as a failure mode in Section~\ref{sec:error}.
+
+\paragraph{Anomalous values.} No value is impossible: \texttt{tenure} lies in 0--72 months, \texttt{MonthlyCharges}
+in 18.25--118.75~USD and \texttt{TotalCharges} in 18.8--8{,}684.8~USD, with no negative values. The only unusual values
+are the 11 customers with \texttt{tenure = 0} described above. \texttt{TotalCharges} is right-skewed (skewness 0.96,
+median 1{,}397 vs.\ mean 2{,}283) because it accumulates over time; \texttt{tenure} is bimodal (many very new and many
+very long-standing customers; Figure~\ref{fig:q1a_numeric}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{q1a_numeric_distributions}
+  \caption{Distributions of the three numeric features (full data, no target involved).}
+  \label{fig:q1a_numeric}
+\end{figure}
+
+\paragraph{Redundancy.} \texttt{TotalCharges} is almost exactly \texttt{tenure}\,$\times$\,\texttt{MonthlyCharges}
+(Pearson $r = 0.9996$, Spearman 0.9996; Figure~\ref{fig:q1a_scatter}), and it correlates with \texttt{tenure} at
+$r = 0.83$. It therefore carries little information beyond the other two numeric features. Consequences: (i) for
+logistic regression the coefficients of the three numeric features are collinear and unstable (individually not
+interpretable, although predictions are unaffected); (ii) naive Bayes counts the same evidence twice because it
+assumes conditional independence; (iii) importance measures share or split the credit between the correlated
+features (Q4e, Section~\ref{sec:error}). The feature was nevertheless kept, because it is not an exact product
+(discounts and price changes over the contract create small deviations) and tree models can use it directly as a
+proxy of accumulated spending. For the other models the redundancy is tolerated rather than solved: the tuned logistic
+regression uses \texttt{C} = 1000, i.e.\ an almost negligible L2 penalty, so its numeric coefficients stay collinear
+(predictions are unaffected, but the coefficients are not individually interpretable and the model is sensitive to
+perturbations of these features, see Q5b); Gaussian NB double-counts the evidence; and for $k$-NN the near-duplicate
+feature simply gives the charges/tenure direction more weight in the distance. These consequences are analysed where they
+appear.
+
+\paragraph{Problematic predictors.} \texttt{customerID} is unique per row: it carries no generalisable information
+but would allow a flexible model to memorise individual labels (Q1d shows this explicitly), so it is excluded.
+Table~\ref{tab:q1a_dependent} shows that the level \texttt{No internet service} of the six internet add-ons occurs in
+exactly the 1{,}526 rows with \texttt{InternetService = No}, and \texttt{No phone service} of \texttt{MultipleLines}
+in exactly the 682 rows with \texttt{PhoneService = No}. After one-hot encoding these seven dummy columns are identical
+copies of \texttt{InternetService\_No} / \texttt{PhoneService\_No}: this adds perfectly collinear columns for linear
+models, gives naive Bayes the same evidence seven times, and lets trees split on any of the copies interchangeably,
+which dilutes importances; for $k$-NN the duplicated columns give ``no internet'' / ``no phone'' a larger weight in the
+distance. The encoding was kept because none of the models fails on it: the logistic-regression fit stays unique thanks to
+its (small) L2 penalty, Gaussian NB and $k$-NN do not invert a design matrix, and trees are unaffected. Its side effects
+(double-counted evidence in naive Bayes, diluted importances) are noted where the results are interpreted.
 
 \subsection{Preprocessing (Q1c)}
-% TODO (you): describe the pipeline and justify each step (REPORT_TODO Q1c 1-7).
+\label{sec:preproc}
+All preprocessing is a single scikit-learn \texttt{ColumnTransformer} that is always placed inside a
+\texttt{Pipeline} together with the model, so that in cross-validation it is re-fitted on the training part of every
+fold and only applied to the held-out part:
+\begin{itemize}
+  \item \textbf{Numeric} (\texttt{tenure}, \texttt{MonthlyCharges}, \texttt{TotalCharges}):\\
+        \texttt{SimpleImputer(median)} $\rightarrow$ \texttt{StandardScaler}. The median is robust to the skew of
+        \texttt{TotalCharges}; standardisation puts the features on a common scale for distance- and
+        penalty-based models.
+  \item \textbf{Categorical} (16 columns incl.\ \texttt{SeniorCitizen}):\\
+        \texttt{SimpleImputer(most\_frequent)} $\rightarrow$\\ \texttt{OneHotEncoder(handle\_unknown='ignore')}.
+        The imputer has nothing to do on the clean data, but it makes the pipeline safe for missing values at
+        prediction time (used in the robustness study, Q5b).
+  \item \texttt{customerID} is dropped (\texttt{remainder='drop'}). The output has $3 + 43 = 46$ columns.
+\end{itemize}
+Tree models use the same pipeline without the scaler; Categorical NB uses its own representation (numeric features
+binned into quantile bins, all features ordinal-encoded; Q2). The data contain no free text, so no tokenisation is
+needed.
+
+\paragraph{Design decisions.} (i) \texttt{SeniorCitizen} is one-hot encoded like the other yes/no attributes: its
+0/1 values are labels, not quantities, and scaling them would only change their meaning for $k$-NN. (ii)
+\texttt{TotalCharges} is kept despite $r = 0.9996$ (see above). (iii) One-hot encoding is used without
+\texttt{drop='first'}: the dummy trap (perfect collinearity of a full set of dummies with the intercept) only matters for
+an unpenalised linear model; logistic regression keeps a small but non-zero L2 penalty even at \texttt{C} = 1000, which
+makes its solution unique, while naive Bayes, $k$-NN and the trees do not estimate coefficients by inverting a design
+matrix. Keeping all levels makes trees and importances easier to read and lets
+\texttt{handle\_unknown='ignore'} encode an unseen level as ``all zeros'' without confusing it with the dropped
+reference level.
 
 \begin{table}[H]
   \centering
@@ -127,10 +222,66 @@
   \label{tab:q1c_requirements}
   \resizebox{\linewidth}{!}{\tablefile{q1c_preprocessing_requirements}}
 \end{table}
-% TODO (you): interpret Table~\ref{tab:q1c_learned}, Figure~\ref{fig:q1c_scaling}, Table~\ref{tab:q1c_requirements}.
+\paragraph{Fitted on the training split only.} Table~\ref{tab:q1c_learned} shows that the median, mean and standard
+deviation stored inside the fitted pipeline are identical to the statistics of the training split (e.g.\
+\texttt{tenure}: median 29, mean 32.30, std 24.38), i.e.\ no validation or test row influenced them. Consequently the
+transformed \emph{training} features have mean 0 and standard deviation 1 exactly, whereas the transformed
+\emph{validation} features have means between $-0.012$ and $0.003$ and standard deviations between 1.010 and 1.036.
+This small mismatch is the correct behaviour: the validation data are treated exactly like future data, transformed with
+statistics the model already knows; if they came out exactly 0/1 the scaler would have been fitted on them.
+
+\paragraph{Missing \texttt{TotalCharges}.} All 11 blank values (10 train, 1 validation) are replaced by the training
+median 1{,}399.35~USD (standardised value $-0.39$). Since these customers have \texttt{tenure = 0}, their true total is
+close to 0, so the median is a poor value for them. Alternatives are imputing 0 or
+\texttt{tenure}\,$\times$\,\texttt{MonthlyCharges} (also 0 here), which are realistic but require a hand-written rule
+outside the generic imputer and would be wrong if a blank meant ``unknown'' for an established customer in future
+data; adding a missing-indicator column would let a model learn that ``blank = new customer'' at the cost of an extra
+feature. With 11 of 7{,}043 rows the choice has no measurable effect, so the generic median was kept.
+
+\paragraph{Unseen categories.} With \texttt{handle\_unknown='ignore'} a level that never occurred in training (tested
+with a synthetic row) is encoded as all zeros for that feature, i.e.\ the model treats it as ``none of the known
+levels''. This is safer than an exception, which would stop a production system on the first new payment method,
+but the information that the customer has a \emph{specific} new level is lost, and the all-zero pattern never
+occurred in training, so the prediction for such a row is an extrapolation.
+
+\paragraph{Scaling sensitivity (Figure~\ref{fig:q1c_scaling}).} With identical folds and default hyperparameters,
+switching off the scaler changes Macro-F1 substantially only for $k$-NN ($+0.027$ with scaling): without scaling the
+Euclidean distance is dominated by \texttt{TotalCharges} (std $\approx 2{,}247$) and the one-hot and other numeric
+features are practically ignored. Logistic regression gains only $+0.0015$ in Macro-F1, but without scaling the
+\texttt{lbfgs} solver needs the maximum 1{,}000 iterations and raises 5 convergence warnings instead of about 36
+iterations; also the L2 penalty would punish features differently depending on their units. Tree models (decision
+tree, random forest, AdaBoost, gradient boosting) are unchanged (differences $\le 0.0007$), because a split threshold
+is invariant to monotone rescaling. Gaussian NB is also unchanged ($-0.0003$): it fits a separate mean and variance per
+feature and class, so a linear rescaling of one feature cancels out (the small difference comes from the
+\texttt{var\_smoothing} term, which is relative to the largest variance).
+
+\paragraph{Requirements per model family (Table~\ref{tab:q1c_requirements}).} Determined empirically by trying to fit
+each model: none of the scikit-learn estimators accepts raw strings, so \textbf{encoding} is required for all. Logistic
+regression, $k$-NN, Gaussian NB, AdaBoost and gradient boosting raise an error on NaN and therefore need
+\textbf{imputation}; the decision tree and random forest support missing values natively (they learn on which side of a
+split a missing value goes). \textbf{Scaling} is needed for $k$-NN (distances) and logistic regression (penalty and
+solver convergence), is harmless but unnecessary for Gaussian NB, and is irrelevant for trees. Categorical NB is a special
+case: it needs non-negative integer category codes, so numeric features must be \textbf{discretised} and categorical
+features ordinal-encoded instead of one-hot encoded (Q2b).
 
 \subsection{Leakage controls (Q1d)}
-% TODO (you): REPORT_TODO Q1d 1-7. Every INVALID result must be labelled "INVALID -- demonstration only".
+Three deliberately invalid procedures were compared with their valid counterparts. All fitting uses only the
+training split and the same five stratified folds; every variant is additionally fitted on the whole training split
+and scored once on the validation split, which no fitting step has seen. Leakage therefore shows up as a CV estimate
+that is higher than the honest validation score. Every invalid variant is labelled
+\textbf{INVALID -- demonstration only}; none of their results is used anywhere else.
+\begin{itemize}
+  \item \textbf{D1 -- feature selection.} 200 columns of pure Gaussian noise are added;
+        \texttt{SelectKBest} (\texttt{f\_classif}) keeps the $k$ best columns, followed by logistic regression. Valid: selection inside the pipeline (re-done in
+        every fold). \textbf{INVALID -- demonstration only}: selection fitted once on all training rows, then CV.
+        D1a uses only noise columns ($k = 10$; $n = 200$ and $n = 4{,}225$), D1b the 46 real features plus the noise
+        ($k = 20$). Results are averaged over 10 noise draws.
+  \item \textbf{D2 -- target-encoded \texttt{customerID}.} \textbf{INVALID -- demonstration only}: the mean churn per ID
+        is computed on all training rows and used as a feature inside CV. Valid: \texttt{TargetEncoder} inside the
+        pipeline (internally cross-fitted).
+  \item \textbf{D3 -- imputation and scaling.} \textbf{INVALID -- demonstration only}: median, mean and std computed once
+        on all training rows before CV, for logistic regression and $k$-NN.
+\end{itemize}
 
 \begin{figure}[H]
   \centering
@@ -150,7 +301,46 @@
   \label{tab:q1d_leakage}
   \resizebox{\linewidth}{!}{\tablefile{q1d_leakage_summary}}
 \end{table}
-% TODO (you): interpret Figure~\ref{fig:q1d_leakage} and Table~\ref{tab:q1d_leakage}.
+\paragraph{D1a -- selection on pure noise.} Noise cannot predict churn, so the honest Macro-F1 is the chance level of
+about 0.47 for this class ratio. The valid pipeline reports exactly that (CV 0.503 with $n = 200$, 0.474 with
+$n = 4{,}225$; validation 0.484 and 0.472). The \textbf{INVALID -- demonstration only} procedure reports a CV Macro-F1
+of \textbf{0.662} with $n = 200$ although the same model scores 0.484 on validation: an optimism of 0.178 instead of
+0.019. The mechanism: when \texttt{SelectKBest} sees all training rows, it chooses the 10 noise columns that happen to be
+correlated with the labels \emph{of the rows that later serve as held-out folds}; the held-out labels have thus already
+influenced the model. With $n = 4{,}225$ the inflation is smaller (CV 0.511 vs.\ validation 0.472, optimism 0.039)
+because with many rows chance correlations between a noise column and the target are much weaker. Few rows and many
+candidate features ($p \gg n$) are the dangerous case: the more columns are screened, the more spurious ``winners''
+the selection finds (a multiple-comparisons problem).
+
+\paragraph{D1b -- real features plus noise.} Here the valid and the \textbf{INVALID -- demonstration only} variant give
+the same CV estimate (0.721 vs.\ 0.721) and the same validation score (0.695). The 46 real features have a much
+stronger relation to churn than any noise column, so the selected set barely changes when selection sees the held-out
+rows. The procedure is still wrong: the absence of a visible effect on this dataset is luck, not a guarantee, and D1a
+shows how large the effect becomes when the signal is weak or the sample small.
+
+\paragraph{D2 -- target encoding of an ID.} The \textbf{INVALID -- demonstration only} variant reaches a perfect CV
+Macro-F1 of \textbf{1.000} (std 0), but on validation it collapses to \textbf{0.423}, exactly the majority baseline.
+Because every ID occurs once, its encoding computed on all training rows \emph{is} the row's own label, so inside CV the
+model simply reads the answer; on new customers the ID is unseen, every row receives the same global mean, and the
+model always predicts ``No''. The valid \texttt{TargetEncoder} inside the pipeline cross-fits the encoding (a row's
+value never uses its own label, held-out IDs get the global mean), so it learns that the column is useless: CV 0.722
+and validation 0.707, identical to the baseline without the ID. Realistic examples of such high-cardinality, ID-like
+features are customer, device or store numbers, contract or invoice numbers, and ZIP codes. A different kind of leakage,
+not related to high cardinality, is a feature recorded \emph{after} the outcome, e.g.\ a ``number of support tickets'' or
+``cancellation reason'' field filled in after the churn event (information from the future / target leakage).
+
+\paragraph{D3 -- imputation and scaling on all training rows.} The effect is tiny: logistic regression 0.7228 instead of
+0.7225, $k$-NN 0.7053 instead of 0.7049 in CV, and the validation scores are identical, because the final model is
+fitted on the whole training split in both variants. The statistics involved (median, mean, std) do not use the labels
+and are estimated from more than 3{,}000 rows, so the held-out folds hardly change them. It is nevertheless a protocol
+violation: information from the held-out rows reaches the training step, and the effect can matter with small
+samples, heavy-tailed features, strong distribution shift between folds (e.g.\ time-ordered data), or with
+transformations that do use the target.
+
+\paragraph{Lesson.} A CV estimate is only trustworthy if \emph{every} step that learns anything from data --- imputation,
+scaling, encoding, feature selection, resampling, threshold choice --- is inside the pipeline and re-fitted on the
+training part of each fold. The validation split confirms this: in every valid variant the CV estimate lies within
+0.002--0.026 of the validation score, whereas the invalid variants overestimate it by up to 0.58.
 
 \subsection{Data audit of the regression data (Q3a)}
 % TODO (you): REPORT_TODO Q3.1 -- missing values, target skew and cap, correlations, outliers, possible feature caps.
@@ -209,7 +399,19 @@
 \section{Methods and experimental design}
 \label{sec:methods}
 % Q1--Q5: models, pipelines, what is compared and why.
-% TODO (you)
+% TODO (you): methods of Q2--Q5 (models, what is compared and why).
+
+\paragraph{Protocol (Figure~\ref{fig:protocol}).} The raw data are split once, stratified on \texttt{Churn}, into
+train / validation / test (60/20/20, seed 463) and the indices are saved (notebook 00), so all notebooks use exactly
+the same rows. The test part is locked. On the training split each model is tuned by \texttt{GridSearchCV} with
+5-fold \texttt{StratifiedKFold} and Macro-F1; the complete pipeline (impute $\rightarrow$ scale $\rightarrow$ encode
+$\rightarrow$ model) is re-fitted in every fold (Q1c, Q1d, Q2b, Q4a--d, Q5a). The best configuration per model is
+re-fitted on the whole training split and compared on the validation split: validation metrics, error analysis,
+threshold and class-weight study (Q2c--e), tree comparisons and permutation importance (Q4e), robustness and paired
+bootstrap (Q5b, Q5c), multi-criteria table (Q5d). Then all configurations and the selection rule are frozen in
+\texttt{frozen\_configs.json} with SHA-256 fingerprints, and only after that is the test split used, exactly once, for
+all candidates (Q5e). The regression task (Q3) follows the same scheme with its own random split, \texttt{KFold} and
+RMSE, and its own single test evaluation at the end of Q3.
 
 % Protocol diagram (Q1e)
 \input{protocol_diagram}
@@ -232,11 +434,27 @@
   \tablefile{reg_split_sizes}
 \end{table}
 
-% TODO (you): describe the validation scheme (60/20/20, 5-fold StratifiedKFold
-% on train, Macro-F1 selection, seed 463, test set used once).
+\paragraph{Validation scheme.} Both datasets are split once into training (60\%), validation (20\%) and test (20\%):
+first 20\% is set aside as test, then the remaining 80\% is split 75/25 into training and validation. The churn data
+are stratified on \texttt{Churn}; the housing data are split at random. A single seed, \texttt{SEED = 463}, is used for
+the splits, for every \texttt{random\_state} and for all resampling (bootstrap, corruptions). Hyperparameters are
+chosen by 5-fold cross-validation on the training split only (\texttt{StratifiedKFold} for classification,
+\texttt{KFold} for regression, \texttt{shuffle=True}, seed 463); \emph{the same fold object} is shared by every model,
+so all CV scores are paired. Selection metrics are Macro-F1 (classification) and RMSE (regression). The validation split
+is used for comparisons, error analysis and the final-candidate rules; the test splits are used exactly once (Q3 at
+the end of Q3, Q5e for classification) after the configurations are fixed. Table~\ref{tab:clf_split_sizes} shows the
+exact churn split: 4{,}225 / 1{,}409 / 1{,}409 rows. 7{,}043 is not divisible by 5, so 20\% would be 1{,}408.6 rows;
+scikit-learn rounds the test part up to 1{,}409 and the validation part (25\% of 5{,}634 = 1{,}408.5) up to 1{,}409, leaving
+4{,}225 rows (59.99\%) for training. The housing data (20{,}640 rows) split exactly into 12{,}384 / 4{,}128 / 4{,}128.
+
+\paragraph{Tuning grids.} The grids are listed in Tables~\ref{tab:q2_tuning}, \ref{tab:q3_tuning} and
+\ref{tab:q4_tuning}. Where the optimum lay on the boundary of a grid, the grid was extended using training-CV results only
+(described with each table).
 
 \subsection*{Stratified vs.\ random splitting (Q1b)}
-% TODO (you): REPORT_TODO Q1b 1-6.
+The same two-stage 60/20/20 procedure was repeated for 200 seeds (463--662) with and without stratification, and the
+absolute deviation of each part's churn rate from the full-data rate (26.54\%) was recorded. Only labels are re-split;
+no model is fitted and the fixed split is not changed.
 
 \begin{table}[H]
   \centering
@@ -272,7 +490,42 @@
   \label{tab:q1b_folds}
   \resizebox{\linewidth}{!}{\tablefile{q1b_cv_fold_composition}}
 \end{table}
-% TODO (you): interpret Table~\ref{tab:q1b_deviation}, Figure~\ref{fig:q1b}, Table~\ref{tab:q1b_folds}.
+\paragraph{Deviation over 200 seeds (Table~\ref{tab:q1b_deviation}, Figure~\ref{fig:q1b_boxplot}).} Stratified
+splitting reproduces the class ratio up to rounding: the deviation is 0.004 percentage points (pp) for training and
+0.007~pp for validation and test, identical for every seed. Random splitting deviates on average by 0.35~pp (training)
+and 0.85--0.87~pp (validation, test), with a maximum of 2.85~pp, and in 36.5\% of the seeds the validation churn rate
+(and, separately, also in 36.5\% of the seeds the test churn rate) is off by more than 1~pp. On 1{,}409 rows with about 374 churners, 1~pp corresponds to about 14 churners and
+2.85~pp to about 40. This is not catastrophic, but it adds avoidable noise to every validation and test metric (recall
+and PR-AUC depend directly on the number of positives) and makes models evaluated on different random splits less
+comparable. Stratification removes this source of variance at no cost.
+
+\paragraph{Dependence on the sample size (Figure~\ref{fig:q1b_size}).} The deviation of random splitting grows as $n$
+shrinks: the largest part deviation averages 1.2~pp at $n = 7{,}043$, 3.0~pp at $n = 1{,}000$, 4.1~pp at $n = 500$
+and 10.0~pp at $n = 100$ (95th percentile 20~pp, maximum 31~pp), whereas stratified splitting stays below
+1.4~pp on average even at $n = 100$. Random splitting becomes a real problem below roughly 1{,}000 rows, where a
+validation or test part of a few hundred rows can easily have a churn rate several points away from the population.
+
+\paragraph{Class ratio inside CV folds (Table~\ref{tab:q1b_folds}).} On the full training split both \texttt{KFold}
+and \texttt{StratifiedKFold} give folds of 845 rows with at least 184 churners, but the churn rate of \texttt{KFold}
+folds varies 29 times more (std 1.36~pp vs.\ 0.05~pp). On a subsample of 30 rows (folds of 6 rows) 15.5\% of the
+\texttt{KFold} folds contain \emph{no churner at all}, compared with 1.4\% for \texttt{StratifiedKFold} (which can only
+fail when the subsample itself has fewer churners than folds). On such a fold, churn recall and F1 are undefined
+(scikit-learn sets them to 0 with a warning), Macro-F1 is distorted, and ROC-AUC cannot be computed at all --- exactly
+the situation the lecture warns about when a class is missing from a CV fold.
+
+\paragraph{When stratification fails or is not enough.} (i) If a class has fewer members than folds, no splitter can
+put it into every fold. (ii) Grouped data --- several rows per customer, household or account --- need
+\texttt{GroupKFold}/\texttt{StratifiedGroupKFold}, otherwise the same entity appears on both sides and the estimate is
+optimistic; stratifying rows does not help. (iii) Time-ordered data (e.g.\ churn measured month by month) need a
+temporal split (\texttt{TimeSeriesSplit}) so that the future never trains the past; a stratified random split would
+leak. (iv) For a continuous target, stratification requires binning the target first. (v) For multi-label targets the
+label combinations explode and iterative stratification is needed. (vi) Stratification only balances the target, not
+the feature distribution; a random split can still be unlucky with rare feature combinations.
+
+\paragraph{Why this is not ``looking at the test set''.} Computing the churn rate of the test part uses only the
+split indices and the label proportion that stratification guarantees by construction. No model is trained or scored,
+no feature value is seen, and no decision depends on it; the test part remains an untouched sample for the final
+evaluation.
 
 \subsection*{Hyperparameter tuning (Q2b)}
 % TODO (you): REPORT_TODO Q2.2 -- best hyperparameters, what the curves show, the grid extensions.
@@ -366,7 +619,15 @@ imbalanced-learn 0.14.2, matplotlib 3.11.2, seaborn 0.13.2.
            dashed line: overall training churn rate.}
   \label{fig:q1a_churn_by_cat}
 \end{figure}
-% TODO (you): REPORT_TODO Q1a 7 (descriptive only, not causal).
+Figure~\ref{fig:q1a_churn_by_cat} (training split only, overall churn rate 26.5\%) shows large univariate differences.
+The strongest is the contract: 42.8\% of month-to-month customers churned, but only 10.8\% of one-year and 2.6\% of
+two-year customers. Fibre-optic internet (42.0\%) vs.\ DSL (18.7\%) vs.\ no internet (7.1\%), payment by electronic
+check (45.1\% vs.\ 15--18\% for the other methods), no online security (41.3\%) or no tech support (41.6\%) vs.\ about 15\%
+with these services, senior citizens (42.7\% vs.\ 23.5\%), paperless billing (33.6\% vs.\ 16.5\%) and customers without
+partner (32.9\%) or dependants (31.7\%) are also associated with higher churn. \texttt{gender} (26.5\% vs.\ 26.6\%) and
+\texttt{PhoneService} (25.4\% vs.\ 26.7\%) show practically no difference. These are descriptive associations, not causal
+effects: many of the features are strongly related to each other (month-to-month contracts, electronic check and short
+tenure co-occur), so a single feature's churn gap partly reflects the others.
 
 \subsection{Q2 -- Classification and error analysis}
 % TODO (you): REPORT_TODO Q2.1 (models, NB variants) and Q2.3-Q2.6.
@@ -875,8 +1136,41 @@ imbalanced-learn 0.14.2, matplotlib 3.11.2, seaborn 0.13.2.
 % TODO (you): interpret Tables~\ref{tab:q5_ci}, \ref{tab:q5_pairs} and Figures~\ref{fig:q5_hist}, \ref{fig:q5_forest}.
 
 \subsection*{Failure modes of the experimental design (Q1e)}
-% TODO (you): at least three failure modes (REPORT_TODO Q1e 3): what goes wrong, how it biases the results,
-% how it is detected/prevented in this project.
+The audit table (Table~\ref{tab:q1e_audit}) records the findings that shaped the design: the \texttt{customerID} note led
+to its exclusion, the text-typed \texttt{TotalCharges} to a numeric conversion and median imputation inside the pipeline, the
+imbalance note to stratified splitting and Macro-F1, and \texttt{SeniorCitizen} to categorical treatment. Other findings
+(redundancy of \texttt{TotalCharges}, the dependent service levels, \texttt{tenure = 0}) did not change the design but are used
+to interpret results. Even with correct code, the following failure modes could invalidate the reported results:
+\begin{enumerate}
+  \item \textbf{Preprocessing or selection fitted outside the pipeline.} If a scaler, an encoder or a feature-selection step
+        is fitted before cross-validation (e.g.\ in a later notebook for convenience), held-out information enters training
+        and the CV estimate becomes optimistic; the code still runs. Q1d shows that the bias can be anything from 0.0003 to
+        0.58 Macro-F1. \emph{Prevention:} a single \texttt{build\_preprocessor()} is always wrapped in a \texttt{Pipeline}
+        with the model; every model is tuned with the same shared CV object; validation scores are compared with CV
+        estimates (gaps of 0.002--0.03, consistent with no leakage).
+  \item \textbf{Re-using the test set.} Looking at test results and then changing a model, threshold or rule (``just one
+        more run'') turns the test set into a validation set and makes the final score optimistic. \emph{Prevention:} all
+        configurations, the selection rule and the student-given scores were frozen in \texttt{frozen\_configs.json} with
+        SHA-256 fingerprints of the split file and the models; the test cell is guarded by \texttt{RUN\_TEST = False} and a
+        marker file and refuses to run twice; the Q3 test was also evaluated once and the model was not changed after the
+        later boundary check.
+  \item \textbf{Near-duplicate customers across splits.} Customers with identical features (33 groups, Q1a) that fall into
+        different splits let a flexible model (e.g.\ $k$-NN with small $k$ or deep trees) ``recognise'' a training customer in
+        validation or test, inflating those scores. \emph{Detection:} Table~\ref{tab:q1e_dup_splits} shows that only
+        12 / 11 / 4 groups (28 / 28 / 11 rows) are shared between train--val, train--test and val--test, under 2\% of a
+        split, and 18 of the 33 groups have conflicting labels anyway, so the possible bias is negligible. With grouped data
+        (several rows per customer), \texttt{GroupKFold} would be required.
+  \item \textbf{Information from the future in the features.} \texttt{tenure} and \texttt{TotalCharges} of a churned
+        customer are measured at the time of leaving, while for active customers they keep growing. A model trained on such
+        a snapshot may learn ``short tenure $\Rightarrow$ churn'' partly because churners' histories were cut short; at
+        deployment the features would be measured \emph{before} the event, so the reported scores could overestimate
+        real-world performance. This cannot be detected in the data set itself; it is a limitation of the snapshot design.
+  \item \textbf{Selection bias on the validation split and silent data changes.} Many comparisons on the same 1{,}409
+        validation rows favour whichever model is luckiest on them (in Q5c, differences of about 0.01 or less all have intervals that include 0).
+        \emph{Mitigation:} decision rules were fixed before results were seen, a paired bootstrap quantifies the uncertainty,
+        and CV gives a second, independent view. A changed data or split file between runs would make results irreproducible;
+        SHA-256 fingerprints in \texttt{data\_fingerprint.json} are checked on every run.
+\end{enumerate}
 
 \begin{table}[H]
   \centering
