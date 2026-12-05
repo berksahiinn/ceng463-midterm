@@ -399,7 +399,15 @@ training part of each fold. The validation split confirms this: in every valid v
 \section{Methods and experimental design}
 \label{sec:methods}
 % Q1--Q5: models, pipelines, what is compared and why.
-% TODO (you): methods of Q2--Q5 (models, what is compared and why).
+% TODO (you): methods of Q3--Q5 (models, what is compared and why).
+
+\paragraph{Q2 -- simple classifiers.} \texttt{DummyClassifier(most\_frequent)} as the reference that every model must
+beat; logistic regression (L2, \texttt{lbfgs}); two naive Bayes variants, because the data mix numeric and categorical
+features --- Gaussian NB on the standard representation (scaled numerics plus one-hot dummies, each modelled as a
+Gaussian per class) and Categorical NB on a fully discrete representation (numeric features in quantile bins, every
+feature a category with Lidstone smoothing $\alpha$); and $k$-NN on scaled features. Two hyperparameters per model are
+tuned; class weighting and the decision threshold are studied as controlled interventions; the errors of the final
+Q2 candidate are analysed on validation.
 
 \paragraph{Protocol (Figure~\ref{fig:protocol}).} The raw data are split once, stratified on \texttt{Churn}, into
 train / validation / test (60/20/20, seed 463) and the indices are saved (notebook 00), so all notebooks use exactly
@@ -528,7 +536,13 @@ no feature value is seen, and no decision depends on it; the test part remains a
 evaluation.
 
 \subsection*{Hyperparameter tuning (Q2b)}
-% TODO (you): REPORT_TODO Q2.2 -- best hyperparameters, what the curves show, the grid extensions.
+All Q2 models were tuned with \texttt{GridSearchCV} on the training split, the shared five folds and Macro-F1
+(Table~\ref{tab:q2_tuning}). \textbf{Grid extensions:} in a first run the selected values of logistic-regression
+\texttt{C} (100), Gaussian NB \texttt{var\_smoothing} ($10^{-3}$) and $k$-NN \texttt{n\_neighbors} (41) were the largest
+values of their grids, so the optimum could lie outside. The grids were extended (\texttt{C} up to 1000, $k$ up to 121,
+\texttt{var\_smoothing} up to 1, then once more to 3, 10, 30, 100 because 1 was again on the edge with a steep rise).
+For logistic regression no further extension was made because the curve is flat from \texttt{C} = 10 upwards. All
+originally required values remained in the grids and only training-CV results were used.
 
 \begin{table}[H]
   \centering
@@ -546,7 +560,43 @@ evaluation.
   \caption{Q2 tuning curves: 5-fold CV Macro-F1 on the training split (mean $\pm$ one standard deviation over folds).}
   \label{fig:q2_tuning}
 \end{figure}
-% TODO (you): interpret Table~\ref{tab:q2_tuning} and Figure~\ref{fig:q2_tuning}.
+\paragraph{Logistic regression} (\texttt{C}, \texttt{class\_weight}). Best: \texttt{C} = 1000, no class weights
+(CV 0.746 $\pm$ 0.022). Without class weights, Macro-F1 is only 0.549 at \texttt{C} = 0.001: the very strong L2 penalty
+shrinks all coefficients towards zero, the intercept (the majority prior) dominates and few customers are predicted to
+churn (underfitting). It rises to 0.728 at \texttt{C} = 0.01 and 0.742 at \texttt{C} = 1 and is flat afterwards (0.7445, 0.7452, 0.7460 for \texttt{C} = 10, 100,
+1000). These last differences are far smaller than the fold standard deviation (0.022), so any \texttt{C} $\ge 1$ is
+equivalent; with 46 features and 4{,}225 rows the model is not complex enough to overfit, and regularisation
+barely matters. \texttt{class\_weight='balanced'} is better only at the strongest penalty (\texttt{C} = 0.001: 0.718 vs.\ 0.549), where
+the reweighting compensates for the shrunk model's bias towards ``No''; from \texttt{C} = 0.01 upwards it is lower than
+the unweighted model (best 0.724 at \texttt{C} = 0.1 vs.\ 0.746; see Q2d).
+
+\paragraph{Gaussian NB} (\texttt{var\_smoothing}; the second comparison is the representation, Gaussian vs.\
+Categorical NB). The curve is flat at 0.676 from $10^{-12}$ to $10^{-2}$, dips slightly to 0.672 at 0.1, then rises to 0.703 at 1 and 0.716 at 3,
+and drops abruptly to the majority-baseline value 0.424 for $\ge 10$. \texttt{var\_smoothing} adds a constant times the
+largest feature variance (1 after scaling) to every variance. The one-hot dummies have tiny within-class variances, so
+without smoothing their Gaussian likelihoods are extremely peaked and overconfident; a large additive variance flattens
+them and acts as strong regularisation. Beyond 10 all likelihoods become flat, the prior dominates and the model always
+predicts ``No''. The gain from 0.676 to 0.716 (0.040) is about four fold standard deviations, so it is real.
+
+\paragraph{Categorical NB} (\texttt{alpha}, number of bins). All eight combinations lie within 0.7075--0.7083, far
+inside the fold std (0.011): the smoothing $\alpha$ hardly matters with more than 1{,}000 rows per class (about 3{,}100 non-churners and 1{,}120 churners in the training split),
+and 5 vs.\ 10 quantile bins give the same result. Selected: $\alpha = 0.5$, 5 bins (CV 0.708). On CV it is slightly
+below Gaussian NB (0.708 vs.\ 0.716), i.e.\ on this mixed data the strongly smoothed Gaussian model fits slightly better
+than discretising the numeric features (binning loses the order and the precise value of \texttt{tenure}).
+
+\paragraph{$k$-NN} (\texttt{n\_neighbors}, \texttt{weights}, \texttt{p}). Macro-F1 increases from 0.656 at $k = 1$
+(high variance: every prediction follows a single, possibly noisy neighbour, many of which have conflicting labels, see
+the duplicates in Q1a) to 0.724 at $k = 11$ and 0.737 at $k = 61$, and decreases slowly afterwards (0.733 at $k = 121$,
+increasing bias). Uniform weights beat distance weights at every $k > 1$ (e.g.\ 0.705 vs.\ 0.689 at $k = 5$; at $k = 1$ the two are
+identical by definition), because
+distance weighting gives the closest, partly identical neighbours too much influence and re-introduces variance.
+Euclidean ($p = 2$) and Manhattan ($p = 1$) distance differ by at most 0.006 for the same $k$ and weighting, with
+Euclidean slightly better in most settings --- far below the fold std. Selected: $k = 61$, uniform, $p = 2$
+(CV 0.737 $\pm$ 0.010). The differences between $k = 41$, 61, 81 and 121 are all within one fold std.
+
+\paragraph{Overall.} On CV the ranking is logistic regression (0.746) $>$ $k$-NN (0.737) $>$ Gaussian NB (0.716) $>$
+Categorical NB (0.708) $\gg$ Dummy (0.424). The gap between the best and worst real model (0.038) is about 1.7 to 4 fold
+standard deviations (0.038/0.022 = 1.7, 0.038/0.010 = 3.8), so the ordering of the top models is not certain (examined formally in Q5).
 
 \subsection*{Hyperparameter tuning of the regression models (Q3b)}
 % TODO (you): REPORT_TODO Q3.2 -- CV RMSE vs Dummy, best DT/RF hyperparameters, RF boundary and post-hoc check.
@@ -630,8 +680,18 @@ effects: many of the features are strongly related to each other (month-to-month
 tenure co-occur), so a single feature's churn gap partly reflects the others.
 
 \subsection{Q2 -- Classification and error analysis}
-% TODO (you): REPORT_TODO Q2.1 (models, NB variants) and Q2.3-Q2.6.
-% State the final-candidate rule: highest validation Macro-F1 (fixed before results); test set not used.
+\paragraph{Models (Q2a).} The \textbf{Dummy} classifier (always ``No'') is the ZeroR baseline: it shows what can be
+achieved without learning anything and exposes how misleading accuracy is under imbalance. \textbf{Logistic
+regression} models the log-odds of churn as a linear function of the 46 features. \textbf{Naive Bayes} assumes that the
+features are conditionally independent given the class; \emph{Gaussian NB} additionally assumes a normal distribution per
+feature and class (which is unrealistic for 0/1 dummies), whereas \emph{Categorical NB} models each feature as a
+categorical distribution per class (natural for the 16 categorical features, but numeric features must be binned).
+\textbf{$k$-NN} predicts the majority label among the $k$ closest training customers in the scaled feature space. All
+models are compatible with the standard representation except Categorical NB, which received the discretised
+representation described in Section~\ref{sec:preproc}.
+
+\paragraph{Final-candidate rule.} Fixed before the results were seen: the Q2 final candidate is the non-dummy model with
+the highest \emph{validation} Macro-F1 at the default threshold 0.5. The test split was not loaded in Q2.
 
 \begin{table}[H]
   \centering
@@ -655,10 +715,46 @@ tenure co-occur), so a single feature's churn gap partly reflects the others.
            level of the Dummy classifier (AUC 0.5; average precision equal to the churn rate).}
   \label{fig:q2_roc_pr}
 \end{figure}
-% TODO (you): interpret Table~\ref{tab:q2_val}, Figures~\ref{fig:q2_cm} and~\ref{fig:q2_roc_pr}.
+\paragraph{Accuracy vs.\ Macro-F1.} The Dummy model reaches 73.5\% accuracy on validation --- only 6--7 points less than
+the best models (79--80\%) --- but its Macro-F1 is 0.423, its churn recall 0, its ROC-AUC 0.5 and its PR-AUC 0.265
+(the churn rate). Accuracy hides the complete failure on the minority class; aggregate accuracy can thus conceal exactly
+the failure that matters for the business. Categorical NB illustrates the reverse: it has the lowest accuracy of the
+real models (72.4\%, below the Dummy!) but the highest churn recall (77.8\%).
+
+\paragraph{Most useful measure.} For churn, missing a churner (false negative) usually costs more than contacting a
+loyal customer (false positive), but a retention campaign also needs reasonable precision. Macro-F1 balances precision
+and recall of both classes and does not reward the majority class, so it is the main selection metric. Churn recall and
+precision are reported because the business trade-off is about the positive class, and \textbf{PR-AUC} is the most
+informative threshold-free measure: its baseline is the churn rate (0.265) rather than 0.5, so it shows how much the
+models improve over chance in finding churners, whereas ROC-AUC uses the false-positive rate, whose denominator is the
+large majority class, and therefore looks good (0.82--0.84) even when many alarms are false.
+
+\paragraph{Validation results (Table~\ref{tab:q2_val}).} All real models are far above the Dummy and close to each
+other: Gaussian NB 0.725, logistic regression 0.722, $k$-NN 0.716, Categorical NB 0.694 Macro-F1. Logistic regression
+has the best ROC-AUC (0.837) and PR-AUC (0.639). By the fixed rule \textbf{Gaussian NB is the Q2 final candidate}, but its
+lead over logistic regression (0.003) is tiny, and on CV the order is reversed (logistic regression 0.746 vs.\ Gaussian
+NB 0.716). The two estimates disagree because the differences are of the size of the sampling noise of 1{,}409
+validation rows (Q5c quantifies this).
+
+\paragraph{Confusion matrices (Figure~\ref{fig:q2_cm}).} The two kinds of error are distributed very differently.
+Gaussian NB is conservative: 91 false alarms but 185 missed churners (churn recall 50.5\%, precision 67.5\%).
+Logistic regression (117 FP, 173 FN) and $k$-NN (137 FP, 167 FN) are similar, finding slightly more churners. Categorical
+NB lies at the opposite end: it misses only 83 churners but raises 306 false alarms (recall 77.8\%, precision 48.7\%).
+A likely reason is its probability calibration: with the binned numeric features and the 16 categorical features treated
+as independent, many correlated pieces of evidence for churn are multiplied, which pushes many customers over 0.5. All models except
+Categorical NB miss about half of the churners at the default threshold.
+
+\paragraph{ROC and PR curves (Figure~\ref{fig:q2_roc_pr}).} The ROC curves of the four models almost overlap
+(AUC 0.822--0.837), and so do the PR curves (AP 0.622--0.639): the models rank customers about equally well. What the
+PR curve shows and the ROC curve hides is the cost of finding churners: precision is about 0.6 at a churn recall of 0.6,
+about 0.5 at 0.8 and about 0.4 at 0.9. At a recall of 0.8 the ROC curve shows a false-positive rate of roughly 0.3, which
+looks moderate because it is divided by the 1{,}035 non-churners; the PR curve shows that at the same point about half of
+all churn alarms are false. With imbalanced classes this is the more relevant view for a retention campaign.
 
 \subsubsection*{Controlled intervention (Q2d)}
-% TODO (you): REPORT_TODO Q2.5 and Q2.6.
+Two controlled interventions address the imbalance. Class weighting changes only \texttt{class\_weight} of the tuned
+logistic regression; the threshold study changes only the decision threshold of the final candidate. Both decisions
+are made without the validation split.
 
 \begin{table}[H]
   \centering
@@ -683,7 +779,27 @@ tenure co-occur), so a single feature's churn gap partly reflects the others.
            predictions (used to choose the threshold) and validation (shown for information only).}
   \label{fig:q2_thr}
 \end{figure}
-% TODO (you): interpret Tables~\ref{tab:q2_cw}, \ref{tab:q2_thr} and Figure~\ref{fig:q2_thr}.
+\paragraph{Class weighting (Table~\ref{tab:q2_cw}).} With \texttt{class\_weight='balanced'} each churner counts about
+2.8 times as much in the log-loss, so the fitted boundary moves towards the majority class. The effect is large and
+class-specific: churn recall rises from 53.7\% to 78.1\% (201 $\rightarrow$ 292 churners found, FN 173 $\rightarrow$ 82),
+churn precision falls from 63.2\% to 49.7\% (FP 117 $\rightarrow$ 295), and the share of customers predicted to churn
+grows from 22.6\% to 41.7\%. Churn F1 improves slightly (0.581 $\rightarrow$ 0.608), but the F1 of the ``No'' class drops
+(0.864 $\rightarrow$ 0.797), so Macro-F1 falls from 0.722 to 0.702 and accuracy from 79.4\% to 73.2\% (CV: 0.746
+$\rightarrow$ 0.721). Whether this is an improvement depends on the costs: if a missed churner is much more expensive
+than a retention offer, the balanced model is preferable even though both aggregate metrics are worse. For a linear model
+the effect is very similar to lowering the decision threshold: reweighting mainly shifts the intercept, so the ranking of
+customers should change only little. It is not identical, however, because the weights also change the slope estimates slightly.
+
+\paragraph{Decision threshold (Table~\ref{tab:q2_thr}, Figure~\ref{fig:q2_thr}).} For the final candidate (Gaussian NB) the
+threshold maximising Macro-F1 on the \emph{out-of-fold} predictions of the training split is 0.45 (OOF Macro-F1 0.716
+$\rightarrow$ 0.744). Applied once to validation it raises Macro-F1 from 0.725 to 0.735 and churn recall from 50.5\% to
+64.2\% at the cost of precision (67.5\% $\rightarrow$ 59.3\%) and accuracy (80.4\% $\rightarrow$ 78.8\%). The threshold
+must not be chosen on validation, because then validation would be used for fitting a parameter and its score would no
+longer be an unbiased estimate. A small shift from 0.5 to 0.45 matters so much because the Gaussian NB probabilities are
+compressed: with \texttt{var\_smoothing} = 3 the predicted churn probabilities on validation lie roughly between 0.08 and 0.65 (Figure~\ref{fig:q2_err}), so many
+customers sit just below 0.5 and are not well calibrated as probabilities --- the scores are useful for ranking, but the
+default 0.5 has no special meaning for them. The tuned threshold was \emph{not} used in Q4--Q5, where all models are
+compared at 0.5 for consistency (stated as a limitation).
 
 \subsection{Q3 -- Regression, regularization and generalization}
 
@@ -950,7 +1066,9 @@ tenure co-occur), so a single feature's churn gap partly reflects the others.
 % TODO (you)
 
 \subsection*{Error analysis of the final classification candidate (Q2e)}
-% TODO (you): REPORT_TODO Q2.7 -- error categories, relation to input features, concrete improvements.
+The finalized Q2 candidate (Gaussian NB, threshold 0.5) misclassifies 276 of the 1{,}409 validation customers (185 false
+negatives, 91 false positives). The 15 most confident errors were studied in detail, together with the profile of all four
+outcome groups. Only validation data were used; the test labels were never inspected.
 
 \begin{table}[H]
   \centering
@@ -976,7 +1094,40 @@ tenure co-occur), so a single feature's churn gap partly reflects the others.
            by outcome group (right).}
   \label{fig:q2_err}
 \end{figure}
-% TODO (you): interpret Tables~\ref{tab:q2_mis}, \ref{tab:q2_profile} and Figure~\ref{fig:q2_err}.
+\paragraph{Error categories (Table~\ref{tab:q2_mis}).}
+\begin{enumerate}
+  \item \textbf{Loyal-looking long-term churners (FN).} Four of the eight most confident false negatives have tenure 67--72
+        months, one- or two-year contracts, automatic payment, and mostly online security and tech support (3 of the 4 have both;
+        \texttt{7317-GGVPB} has tech support but no online security), with predicted churn probability 0.15--0.19. Apart
+        from their fibre-optic internet, which all four have, almost every feature points to a loyal customer; they churned for a reason the data
+        do not contain (moving, a competitor's offer, end of contract). These errors are essentially unpredictable with the
+        available features.
+  \item \textbf{Low-spending phone-only churners (FN).} Four others have no internet service, low monthly charges (about
+        20~USD) and pay by mailed check (probabilities 0.12--0.19). ``No internet'' is the group with the lowest churn rate
+        (7\%), and the seven identical \texttt{No internet service} dummies (Q1a) multiply this evidence in naive Bayes, so
+        the model is very sure they stay.
+  \item \textbf{The ``textbook churner'' who stays (FP).} All seven confident false positives have exactly the high-risk
+        profile: month-to-month contract, fibre optic, electronic check, paperless billing, no online security, no tech
+        support and a tenure of 1--7 months (probabilities 0.61--0.63). They are indistinguishable from the true positives
+        (Table~\ref{tab:q2_profile}: 100\% month-to-month in both groups, mean tenure 9.2 vs.\ 7.7 months, 78\% vs.\ 85\%
+        fibre), and some of them may simply not have churned \emph{yet}.
+\end{enumerate}
+
+\paragraph{Relation to input characteristics (Table~\ref{tab:q2_profile}, Figure~\ref{fig:q2_err}).} The false negatives
+lie between the two clean groups: mean tenure 27 months (TP 7.7, TN 40), 76\% month-to-month (TP 100\%, TN 39\%), 49\%
+fibre, 38\% electronic check. The model essentially implements ``short tenure + month-to-month + fibre + electronic check
+$\Rightarrow$ churn'', and every customer who deviates from this pattern is called loyal. The probability histogram shows
+that the predicted probabilities of churners and non-churners overlap strongly, roughly between 0.25 and 0.5, and that the scores are compressed: all validation predictions lie roughly between
+0.08 and 0.65.
+
+\paragraph{Proposed improvements (without test data).} (i) Lower the decision threshold, chosen on training OOF predictions
+(0.45 already gives +0.010 Macro-F1, Q2d), or use cost-sensitive weights reflecting the business cost of a missed churner.
+(ii) Remove the redundant \texttt{No internet service}/\texttt{No phone service} dummies and \texttt{TotalCharges} for naive
+Bayes, to stop double-counting correlated evidence. (iii) Add features that capture change rather than state, e.g.\
+\texttt{TotalCharges} $-$ \texttt{tenure}\,$\times$\,\texttt{MonthlyCharges} (a recent price change), the number of
+subscribed services, or the time to the end of the contract. (iv) Use a model that can represent interactions (e.g.\
+``long tenure but month-to-month'') such as the boosted trees of Q4, or calibrate the probabilities. (v) In practice,
+collect data on contract end dates, complaints and competitor offers, which the first error category clearly lacks.
 
 \subsection*{Residual analysis of the final regression model (Q3e)}
 % TODO (you): REPORT_TODO Q3.6 -- largest residuals, capped rows, heteroscedasticity, improvements.
