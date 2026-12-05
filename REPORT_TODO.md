@@ -62,6 +62,7 @@ questions to answer; it contains no answers. Tick `[x]` when the paragraph is wr
 - [ ] Check the protocol diagram renders well in the PDF (Section 3)
 
 ## Q2 — Classification and error analysis (notebook `02_Q2_classification.ipynb`)
+> ✅ **Q2 text written by the student and placed in `main.tex` (2026-12-05)**, numbers checked against the result tables.
 - [ ] 1. **Q2a models:** why a Dummy baseline; why two NB variants and which fits mixed data better; the assumption of each NB
 - [ ] 2. **Q2b tuning:** best hyperparameters and what the tuning curves show (C → regularisation, k → bias/variance, var_smoothing, alpha/n_bins); are differences larger than the CV std? Describe the grid extensions (boundary optimum; LogReg plateau) — methodology note is in the notebook
 - [ ] 3. **Q2c metrics:** Accuracy vs Macro-F1 for Dummy; which metric(s) should drive model choice for churn and why; best model on validation vs on CV (they differ: GNB vs LogReg)
@@ -72,6 +73,7 @@ questions to answer; it contains no answers. Tick `[x]` when the paragraph is wr
 - [ ] State the final-candidate rule (highest validation Macro-F1, fixed before seeing results) and that the test set was not used
 
 ## Q3 — Regression, regularization, generalization (notebook `03_Q3_regression.ipynb`)
+> ✅ **Q3 text written by the student and placed in `main.tex` (2026-12-05)** (Sections 1.1 California, 2.4, 3, 4, 5.3, 6), numbers checked against the result tables and figures. Telco dataset paragraph in Section 1.1 still open.
 - [ ] 1. **Q3a data:** no missing values; target skewness and the cap (592 train rows at 5.00001) and what it means for regression; strongest correlations (MedInc with target; Lat–Lon, AveRooms–AveBedrms); outliers (AveOccup max 1243) and which models they hurt; possible caps in MedInc (15.0001) and HouseAge (52)
 - [ ] 2. **Q3b models:** CV RMSE vs Dummy (Dummy RMSE = target std); best DT/RF hyperparameters; why regularized linear models ≈ OLS here; RF boundary + post-hoc sensitivity (max_features 0.125 vs 0.33) and the decision not to change the final model
 - [ ] 3. **Q3c complexity:** bias–variance reading of the depth curve (optimum depth 9, train → 0.05 at depth 20); polynomial curves — exploding, highly variable CV (outliers + extrapolation) vs calm validation; effect of the small Ridge penalty; learning curves (Ridge = bias, DT = variance)
