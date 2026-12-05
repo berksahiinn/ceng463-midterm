@@ -2,30 +2,28 @@
 \toprule
 scenario & winner & winner\_score & runner\_up & runner\_up\_score & winner\_changes \\
 \midrule
-base scores & GaussianNB & 0.988 & LogReg & 0.687 & False \\
-interpretability[LogReg] 4 -> 3 & GaussianNB & 0.988 & AdaBoost & 0.651 & False \\
-interpretability[LogReg] 4 -> 5 & GaussianNB & 0.950 & LogReg & 0.687 & False \\
-interpretability[GaussianNB] 4 -> 3 & GaussianNB & 0.938 & LogReg & 0.687 & False \\
-interpretability[GaussianNB] 4 -> 5 & GaussianNB & 0.988 & LogReg & 0.650 & False \\
-interpretability[kNN] 3 -> 2 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
-interpretability[kNN] 3 -> 4 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
-interpretability[RandomForest] 1 -> 2 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
-interpretability[AdaBoost] 3 -> 2 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
-interpretability[AdaBoost] 3 -> 4 & GaussianNB & 0.988 & AdaBoost & 0.701 & False \\
-interpretability[GradientBoosting] 2 -> 1 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
-interpretability[GradientBoosting] 2 -> 3 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
-simplicity[LogReg] 4 -> 3 & GaussianNB & 0.988 & LogReg & 0.654 & False \\
-simplicity[LogReg] 4 -> 5 & GaussianNB & 0.988 & LogReg & 0.721 & False \\
-simplicity[GaussianNB] 5 -> 4 & GaussianNB & 0.988 & LogReg & 0.721 & False \\
-simplicity[kNN] 3 -> 2 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
-simplicity[kNN] 3 -> 4 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
-simplicity[RandomForest] 2 -> 1 & GaussianNB & 0.988 & LogReg & 0.696 & False \\
-simplicity[RandomForest] 2 -> 3 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
-simplicity[AdaBoost] 3 -> 2 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
-simplicity[AdaBoost] 3 -> 4 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
-simplicity[GradientBoosting] 2 -> 1 & GaussianNB & 0.988 & LogReg & 0.696 & False \\
-simplicity[GradientBoosting] 2 -> 3 & GaussianNB & 0.988 & LogReg & 0.687 & False \\
-extreme 1: GaussianNB -1, all others +1 (both criteria) & GaussianNB & 0.838 & LogReg & 0.721 & False \\
-extreme 2: GaussianNB = 1, all others = 5 (both criteria) & AdaBoost & 0.768 & GaussianNB & 0.738 & True \\
+base scores & GaussianNB & 0.953 & LogReg & 0.728 & False \\
+interpretability[LogReg] 5 -> 4 & GaussianNB & 0.991 & LogReg & 0.728 & False \\
+interpretability[GaussianNB] 4 -> 3 & GaussianNB & 0.916 & LogReg & 0.728 & False \\
+interpretability[GaussianNB] 4 -> 5 & GaussianNB & 0.991 & LogReg & 0.728 & False \\
+interpretability[kNN] 3 -> 2 & GaussianNB & 0.953 & LogReg & 0.728 & False \\
+interpretability[kNN] 3 -> 4 & GaussianNB & 0.953 & LogReg & 0.728 & False \\
+interpretability[RandomForest] 2 -> 1 & GaussianNB & 0.953 & LogReg & 0.728 & False \\
+interpretability[RandomForest] 2 -> 3 & GaussianNB & 0.953 & LogReg & 0.728 & False \\
+interpretability[AdaBoost] 2 -> 1 & GaussianNB & 0.953 & LogReg & 0.728 & False \\
+interpretability[AdaBoost] 2 -> 3 & GaussianNB & 0.953 & LogReg & 0.728 & False \\
+interpretability[GradientBoosting] 1 -> 2 & GaussianNB & 0.941 & LogReg & 0.728 & False \\
+simplicity[LogReg] 5 -> 4 & GaussianNB & 0.953 & LogReg & 0.678 & False \\
+simplicity[GaussianNB] 5 -> 4 & GaussianNB & 0.903 & LogReg & 0.728 & False \\
+simplicity[kNN] 4 -> 3 & GaussianNB & 0.953 & LogReg & 0.728 & False \\
+simplicity[kNN] 4 -> 5 & GaussianNB & 0.953 & LogReg & 0.728 & False \\
+simplicity[RandomForest] 3 -> 2 & GaussianNB & 0.953 & LogReg & 0.728 & False \\
+simplicity[RandomForest] 3 -> 4 & GaussianNB & 0.953 & LogReg & 0.728 & False \\
+simplicity[AdaBoost] 3 -> 2 & GaussianNB & 0.953 & LogReg & 0.728 & False \\
+simplicity[AdaBoost] 3 -> 4 & GaussianNB & 0.953 & LogReg & 0.728 & False \\
+simplicity[GradientBoosting] 2 -> 1 & GaussianNB & 0.953 & LogReg & 0.728 & False \\
+simplicity[GradientBoosting] 2 -> 3 & GaussianNB & 0.953 & LogReg & 0.728 & False \\
+extreme 1: GaussianNB -1, all others +1 (both criteria) & GaussianNB & 0.816 & LogReg & 0.728 & False \\
+extreme 2: GaussianNB = 1, all others = 5 (both criteria) & AdaBoost & 0.767 & kNN & 0.741 & True \\
 \bottomrule
 \end{tabular}

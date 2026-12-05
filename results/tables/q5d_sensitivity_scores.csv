@@ -1,26 +1,24 @@
 scenario,winner,winner_score,runner_up,runner_up_score,winner_changes
-base scores,GaussianNB,0.987886454431223,LogReg,0.6874057471688153,False
-interpretability[LogReg] 4 -> 3,GaussianNB,0.987886454431223,AdaBoost,0.6509700371667095,False
-interpretability[LogReg] 4 -> 5,GaussianNB,0.9503864544312232,LogReg,0.6874057471688153,False
-interpretability[GaussianNB] 4 -> 3,GaussianNB,0.9378864544312231,LogReg,0.6874057471688153,False
-interpretability[GaussianNB] 4 -> 5,GaussianNB,0.987886454431223,LogReg,0.6499057471688153,False
-interpretability[kNN] 3 -> 2,GaussianNB,0.987886454431223,LogReg,0.6874057471688153,False
-interpretability[kNN] 3 -> 4,GaussianNB,0.987886454431223,LogReg,0.6874057471688153,False
-interpretability[RandomForest] 1 -> 2,GaussianNB,0.987886454431223,LogReg,0.6874057471688153,False
-interpretability[AdaBoost] 3 -> 2,GaussianNB,0.987886454431223,LogReg,0.6874057471688153,False
-interpretability[AdaBoost] 3 -> 4,GaussianNB,0.987886454431223,AdaBoost,0.7009700371667096,False
-interpretability[GradientBoosting] 2 -> 1,GaussianNB,0.987886454431223,LogReg,0.6874057471688153,False
-interpretability[GradientBoosting] 2 -> 3,GaussianNB,0.987886454431223,LogReg,0.6874057471688153,False
-simplicity[LogReg] 4 -> 3,GaussianNB,0.987886454431223,LogReg,0.654072413835482,False
-simplicity[LogReg] 4 -> 5,GaussianNB,0.987886454431223,LogReg,0.7207390805021486,False
-simplicity[GaussianNB] 5 -> 4,GaussianNB,0.987886454431223,LogReg,0.7207390805021486,False
-simplicity[kNN] 3 -> 2,GaussianNB,0.987886454431223,LogReg,0.6874057471688153,False
-simplicity[kNN] 3 -> 4,GaussianNB,0.987886454431223,LogReg,0.6874057471688153,False
-simplicity[RandomForest] 2 -> 1,GaussianNB,0.987886454431223,LogReg,0.6957390805021486,False
-simplicity[RandomForest] 2 -> 3,GaussianNB,0.987886454431223,LogReg,0.6874057471688153,False
-simplicity[AdaBoost] 3 -> 2,GaussianNB,0.987886454431223,LogReg,0.6874057471688153,False
-simplicity[AdaBoost] 3 -> 4,GaussianNB,0.987886454431223,LogReg,0.6874057471688153,False
-simplicity[GradientBoosting] 2 -> 1,GaussianNB,0.987886454431223,LogReg,0.6957390805021486,False
-simplicity[GradientBoosting] 2 -> 3,GaussianNB,0.987886454431223,LogReg,0.6874057471688153,False
-"extreme 1: GaussianNB -1, all others +1 (both criteria)",GaussianNB,0.8378864544312232,LogReg,0.7207390805021486,False
-"extreme 2: GaussianNB = 1, all others = 5 (both criteria)",AdaBoost,0.7676367038333762,GaussianNB,0.7378864544312231,True
+base scores,GaussianNB,0.9532827451710394,LogReg,0.7279591626999026,False
+interpretability[LogReg] 5 -> 4,GaussianNB,0.9907827451710394,LogReg,0.7279591626999026,False
+interpretability[GaussianNB] 4 -> 3,GaussianNB,0.9157827451710393,LogReg,0.7279591626999026,False
+interpretability[GaussianNB] 4 -> 5,GaussianNB,0.9907827451710394,LogReg,0.7279591626999026,False
+interpretability[kNN] 3 -> 2,GaussianNB,0.9532827451710394,LogReg,0.7279591626999026,False
+interpretability[kNN] 3 -> 4,GaussianNB,0.9532827451710394,LogReg,0.7279591626999026,False
+interpretability[RandomForest] 2 -> 1,GaussianNB,0.9532827451710394,LogReg,0.7279591626999026,False
+interpretability[RandomForest] 2 -> 3,GaussianNB,0.9532827451710394,LogReg,0.7279591626999026,False
+interpretability[AdaBoost] 2 -> 1,GaussianNB,0.9532827451710394,LogReg,0.7279591626999026,False
+interpretability[AdaBoost] 2 -> 3,GaussianNB,0.9532827451710394,LogReg,0.7279591626999026,False
+interpretability[GradientBoosting] 1 -> 2,GaussianNB,0.9407827451710393,LogReg,0.7279591626999026,False
+simplicity[LogReg] 5 -> 4,GaussianNB,0.9532827451710394,LogReg,0.6779591626999025,False
+simplicity[GaussianNB] 5 -> 4,GaussianNB,0.9032827451710393,LogReg,0.7279591626999026,False
+simplicity[kNN] 4 -> 3,GaussianNB,0.9532827451710394,LogReg,0.7279591626999026,False
+simplicity[kNN] 4 -> 5,GaussianNB,0.9532827451710394,LogReg,0.7279591626999026,False
+simplicity[RandomForest] 3 -> 2,GaussianNB,0.9532827451710394,LogReg,0.7279591626999026,False
+simplicity[RandomForest] 3 -> 4,GaussianNB,0.9532827451710394,LogReg,0.7279591626999026,False
+simplicity[AdaBoost] 3 -> 2,GaussianNB,0.9532827451710394,LogReg,0.7279591626999026,False
+simplicity[AdaBoost] 3 -> 4,GaussianNB,0.9532827451710394,LogReg,0.7279591626999026,False
+simplicity[GradientBoosting] 2 -> 1,GaussianNB,0.9532827451710394,LogReg,0.7279591626999026,False
+simplicity[GradientBoosting] 2 -> 3,GaussianNB,0.9532827451710394,LogReg,0.7279591626999026,False
+"extreme 1: GaussianNB -1, all others +1 (both criteria)",GaussianNB,0.8157827451710393,LogReg,0.7279591626999026,False
+"extreme 2: GaussianNB = 1, all others = 5 (both criteria)",AdaBoost,0.7674939378346058,kNN,0.7414828056765788,True
