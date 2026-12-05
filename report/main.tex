@@ -433,7 +433,7 @@ practice, but their influence is examined in the residual analysis.
 \section{Methods and experimental design}
 \label{sec:methods}
 % Q1--Q5: models, pipelines, what is compared and why.
-% TODO (you): methods of Q4--Q5 (models, what is compared and why).
+% TODO (you): methods of Q5 (models, what is compared and why).
 
 \paragraph{Q2 -- simple classifiers.} \texttt{DummyClassifier(most\_frequent)} as the reference that every model must
 beat; logistic regression (L2, \texttt{lbfgs}); two naive Bayes variants, because the data mix numeric and categorical
@@ -446,6 +446,11 @@ Q2 candidate are analysed on validation.
 \paragraph{Q3 -- regression.} Dummy (mean), OLS, Ridge, Lasso (all with \texttt{StandardScaler} inside the pipeline),
 a decision-tree regressor and a random-forest regressor (200 trees). Complexity is varied through polynomial degree
 (1--4) and tree depth (1--20); Ridge and Lasso are tuned over $\alpha \in [10^{-4}, 10^2]$. Selection metric: RMSE.
+
+\paragraph{Q4 -- trees and ensembles.} Decision tree, random forest, AdaBoost (decision stumps) and gradient boosting
+(depth-3 trees) on the churn task with the preprocessing pipeline without scaling, compared with the two Q2 reference
+models (Gaussian NB, the Q2 final candidate; logistic regression, the best Q2 model on CV). Impurity importance is
+cross-checked with permutation importance on validation.
 
 \paragraph{Protocol (Figure~\ref{fig:protocol}).} The raw data are split once, stratified on \texttt{Churn}, into
 train / validation / test (60/20/20, seed 463) and the indices are saved (notebook 00), so all notebooks use exactly
@@ -689,8 +694,12 @@ per split (0.125) was run: its CV RMSE is 0.550, clearly worse than 0.513, so th
 and the boundary did not hide a better model.
 
 \subsection*{Hyperparameter tuning of the tree models (Q4a--d)}
-% TODO (you): REPORT_TODO Q4.1 -- same protocol as Q2 (train split, same 5 folds, Macro-F1), no scaling for trees,
-% why both Q2 reference models (GaussianNB, LogReg) are included.
+The tree models follow exactly the Q2 protocol: the same training split, the same five \texttt{StratifiedKFold} folds,
+\texttt{GridSearchCV} with Macro-F1, comparisons on validation, no test data. Their pipeline omits the scaler, because
+split thresholds are invariant to monotone rescaling (Q1c showed differences $\le 0.0007$). Two Q2 models are included
+as references without re-tuning: Gaussian NB, the Q2 final candidate by the validation rule, and logistic regression,
+the best Q2 model on CV --- the two Q2 rankings disagree (Section~\ref{sec:results}), so both are needed for a fair
+comparison of ``trees vs.\ simple models''.
 
 \begin{table}[H]
   \centering
@@ -1053,7 +1062,10 @@ predicted. The test was run once, before the grid-boundary check of Q3b, and not
 \subsection{Q4 -- Decision trees, bagging and boosting}
 
 \subsubsection*{Decision tree (Q4b)}
-% TODO (you): REPORT_TODO Q4.2 (tuning) and Q4.3 (at least three decision paths of the depth-3 tree).
+The single tree was tuned over 288 combinations of criterion (Gini, entropy, log loss), \texttt{max\_depth},
+\texttt{min\_samples\_leaf} and the cost-complexity pruning parameter \texttt{ccp\_alpha} (the third complexity
+control). Best: \textbf{entropy, depth 5, minimum leaf size 20, \texttt{ccp\_alpha} = 0} (CV Macro-F1 0.722 $\pm$
+0.028).
 
 \begin{figure}[H]
   \centering
@@ -1081,11 +1093,51 @@ predicted. The test was run once, before the grid-boundary check of Q3b, and not
 
 \noindent Rules of the depth-3 tree (\texttt{export\_text}; weights = training rows [No, Churn]):
 \lstinputlisting{../results/tables/q4b_tree_depth3_rules.txt}
-% TODO (you): interpret Figure~\ref{fig:q4_dt_tuning}, Figure~\ref{fig:q4_tree3} and Table~\ref{tab:q4_leaves}.
+\paragraph{Tuning (Figure~\ref{fig:q4_dt_tuning}).} The splitting criterion is irrelevant here: the best Gini tree
+reaches 0.7216 and the best entropy tree 0.7217, and \texttt{log\_loss} gives exactly the entropy results because in
+scikit-learn it is the same impurity measure (Shannon entropy). Gini and entropy are both concave impurity functions
+that rank candidate splits almost identically. Complexity matters much more. Depth 3 underfits (best 0.691); from
+depth 5 the best scores are flat (0.722) \emph{provided} the tree is constrained in another way. An unrestricted tree
+(\texttt{max\_depth = None}, leaf size 1, no pruning) reaches only 0.656 with Gini (0.654 with entropy): it grows until
+its leaves are pure and fits the noise and the conflicting duplicates (high variance). Each of the other controls
+repairs this: a minimum leaf size of 50 raises it to 0.712 for both criteria. Pruning with \texttt{ccp\_alpha} = 0.001
+works very differently for the two criteria: with Gini it lifts the unrestricted tree to 0.718--0.722 for every leaf
+size (0.718, 0.722, 0.721, 0.719 for leaf sizes 1, 5, 20, 50), but with entropy only to 0.672, 0.696, 0.703 and 0.718.
+The reason is the scale of the impurity: in scikit-learn entropy is measured in bits and can reach 1 for two classes,
+while the Gini impurity is at most 0.5. The same split therefore produces a larger impurity decrease under entropy,
+more branches survive the cost-complexity threshold, and the same \texttt{ccp\_alpha} prunes an entropy tree less than
+a Gini tree. Too much pruning (\texttt{ccp\_alpha} = 0.01) cuts every tree back to the same small tree, so all lines
+merge at 0.691 regardless of depth and leaf size (underfitting). Depth, leaf size and pruning are thus three
+interchangeable ways to move along the bias--variance trade-off.
+
+\paragraph{Decision paths of the depth-3 tree (Figure~\ref{fig:q4_tree3}, Table~\ref{tab:q4_leaves}).} One-hot
+splits read ``\texttt{level} $\le 0.5$'' as ``customer does \emph{not} have this level''. The root splits on
+\texttt{Contract\_Month-to-month}, the second level on \texttt{InternetService\_Fiber optic} --- the two strongest
+univariate effects of Q1a.
+\begin{enumerate}
+  \item \textbf{Two-year contract, no fibre} (leaf 3: not month-to-month, not fibre, not one-year): 758 training
+        customers, churn rate 1.5\% (validation 0.8\%). Long contracts on cheaper DSL or phone-only plans are the most
+        loyal group; predicted ``No''.
+  \item \textbf{Month-to-month, fibre, \texttt{TotalCharges} $\le$ 1{,}778} (leaf 13): 735 customers, churn rate 66.8\%
+        (validation 64.6\%), the only leaf predicted ``Churn''. These are relatively new, expensive fibre customers
+        without a commitment (a low total at a high monthly price means a short tenure) --- the classic churn profile.
+  \item \textbf{Month-to-month, fibre, \texttt{TotalCharges} $>$ 1{,}778} (leaf 14): the same contract and service but
+        a long relationship; churn drops to 38.9\% (validation 38.0\%), predicted ``No''. Accumulated spending works as a
+        proxy for tenure and loyalty.
+  \item \textbf{Month-to-month, no fibre, \texttt{tenure} $\le 9.5$} (leaf 10): 38.9\% churn vs.\ 16.5\% for
+        \texttt{tenure} $>$ 9.5 (leaf 11) --- the first months are the risky period.
+\end{enumerate}
+Leaves 10 and 14 have a churn rate of 39\% but still predict ``No'': the tree predicts the majority class of a leaf,
+and 61\% of these customers stay. This is why the depth-3 tree finds only one churn leaf and reaches a validation
+Macro-F1 of 0.681; a lower threshold or class weights would turn these leaves into churn predictions. The churn rates
+on validation are within about 3 percentage points of the training rates in every leaf (largest difference: 6.0\% vs.\
+9.2\% in leaf 7), so the rules generalise. They describe associations in this data set; e.g.\ fibre customers may
+churn more because of price or competition, not because of the fibre itself.
 
 \subsubsection*{Random forest (Q4c)}
-% TODO (you): REPORT_TODO Q4.4 (train / OOB / validation) and Q4.5 (tree correlation, Lab 07 formula).
-% Report honestly that the measured correlation did not follow the expected order.
+The random forest was tuned over the number of trees (50--400), \texttt{max\_depth} (5, 10, None) and
+\texttt{max\_features} (\texttt{sqrt} = 6, \texttt{log2} = 5, 0.5 = 23, None = all 46 features, i.e.\ plain bagging).
+Best: \textbf{depth 10, \texttt{max\_features} = 0.5, 400 trees} (CV 0.734 $\pm$ 0.021).
 
 \begin{figure}[H]
   \centering
@@ -1138,12 +1190,49 @@ predicted. The test was run once, before the grid-boundary check of Q3b, and not
            the misclassifications.}
   \label{fig:q4_err_corr}
 \end{figure}
-% TODO (you): interpret Figure~\ref{fig:q4_rf_tuning}, Tables~\ref{tab:q4_oob}--\ref{tab:q4_err_corr} and
-% Figures~\ref{fig:q4_corr}, \ref{fig:q4_err_corr}.
+\paragraph{Tuning (Figure~\ref{fig:q4_rf_tuning}).} The depth is the decisive parameter: the best forest with depth 5
+reaches 0.727, with depth 10 0.734, and with unlimited depth only 0.715. Averaging reduces variance but cannot remove
+it completely; fully grown trees on this noisy data (conflicting duplicates) are so variable that the forest also
+overfits. \texttt{max\_features} changes the best score by less than 0.005 (0.729--0.734, Table~\ref{tab:q4_oob}), well
+within the fold std. The number of trees has almost no effect (best 0.731 with 50 and 0.734 with 400 trees): adding
+trees never makes a forest overfit, it only reduces the Monte-Carlo variance of the average, which is already small
+after 50--100 trees.
+
+\paragraph{Training, OOB and validation (Table~\ref{tab:q4_oob}).} For every setting the training Macro-F1 (0.85--0.92)
+is far above the out-of-bag (0.720--0.731), CV (0.729--0.734) and validation (0.708--0.727) scores: the individual trees
+fit their bootstrap samples closely, and the forest's training score says little about generalisation. The OOB score
+uses for each training row only the trees whose bootstrap sample did not contain it (about 37\% of the trees), so it is
+an honest held-out estimate obtained for free; it agrees with CV and validation within about 0.01. The gap between
+training and held-out scores is largest for \texttt{max\_features} = None (0.919 vs.\ 0.708 on validation), the setting
+with the most flexible trees (all 46 features available at every split).
+
+\paragraph{Tree correlation (Tables~\ref{tab:q4_corr}, \ref{tab:q4_err_corr}; Figures~\ref{fig:q4_corr},
+\ref{fig:q4_err_corr}).} For an average of $B$ trees with variance $\sigma^2$ and pairwise correlation $\rho$,
+$\mathrm{Var} = \sigma^2(\rho + (1-\rho)/B)$ (Lab~07). With $B = 200$ the second term is negligible, so the variance
+that remains after averaging is about $\rho\sigma^2$: bagging removes the $(1-\rho)$ part, and random feature subsets
+are supposed to lower $\rho$ further. The measurement did \textbf{not} follow this expected order. The mean pairwise
+correlation of the trees' predicted probabilities is \emph{higher} for \texttt{sqrt}/\texttt{log2} (0.49) than for 0.5
+or None (0.46--0.47), and the disagreement between trees is lower (0.057--0.059 vs.\ 0.074--0.075). The correlation of
+the probability \emph{errors} shows the same order (0.70--0.71 vs.\ 0.65--0.66), and the correlation of the
+misclassification indicators is practically equal (0.40--0.41) for all settings. Possible explanations: (i) the measure
+mixes shared \emph{signal} with shared errors; (ii) the data contain a few dominant, mutually redundant features
+(contract, tenure, total charges, fibre, payment method) and many redundant dummy copies, so even with 6 random
+candidates a tree almost always finds a proxy of the same signal and produces a similar, smoother function, whereas
+trees that may use all 46 features fit more sample-specific details of their bootstrap sample at depth 10, which makes
+them less alike but also individually noisier (larger $\sigma^2$). The formula concerns the \emph{product}
+$\rho\sigma^2$; $\sigma^2$ was not measured separately, so the formula cannot be checked completely here. What can be
+observed is the net effect: the gain from averaging is largest for the small feature subsets (single tree 0.673
+$\rightarrow$ forest 0.728 Macro-F1 for \texttt{sqrt}, error rate 0.256 $\rightarrow$ 0.194) and smallest for plain
+bagging (0.666 $\rightarrow$ 0.712, error rate 0.261 $\rightarrow$ 0.209). The misclassification correlation of about
+0.4 also shows that a substantial part of the error is shared by all trees --- customers whose features look like those
+of the opposite class (Q2e), i.e.\ largely irreducible error that no amount of averaging can remove.
 
 \subsubsection*{Boosting (Q4d)}
-% TODO (you): REPORT_TODO Q4.6 -- learning rate x number of estimators, staged curves, boosting vs bagging.
-% Note: validation curves are shown for illustration only; selection was made with CV.
+Both boosting models were tuned over \texttt{n\_estimators} $\in \{50, 100, 200, 400\}$ and
+\texttt{learning\_rate} $\in \{0.05, 0.1, 0.5, 1\}$. AdaBoost uses decision stumps (depth 1), gradient boosting depth-3
+trees. Best: \textbf{AdaBoost} learning rate 0.5 with 400 stumps (CV 0.736 $\pm$ 0.024); \textbf{gradient boosting}
+learning rate 0.1 with 100 trees (CV 0.736 $\pm$ 0.019). The staged validation curves are shown for illustration only;
+selection was made with CV.
 
 \begin{figure}[H]
   \centering
@@ -1168,10 +1257,38 @@ predicted. The test was run once, before the grid-boundary check of Q3b, and not
   \label{tab:q4_staged}
   \resizebox{\linewidth}{!}{\tablefile{q4d_staged_summary}}
 \end{table}
-% TODO (you): interpret Figures~\ref{fig:q4_boost_tuning}, \ref{fig:q4_staged} and Table~\ref{tab:q4_staged}.
+\paragraph{Learning rate $\times$ number of estimators (Figure~\ref{fig:q4_boost_tuning}).} The two parameters trade
+off against each other: the learning rate scales the contribution of each new learner, so a small rate needs many
+estimators. AdaBoost with rate 0.05 and 50 stumps has CV Macro-F1 0.424, exactly the majority baseline --- the few,
+heavily damped stumps never push any customer's score past the decision boundary --- and needs 400 stumps to reach
+0.694. With rates 0.5 and 1 AdaBoost is good already at 50 stumps (0.726--0.730) and improves slowly. Gradient boosting
+shows the opposite risk: with rate 0.05 it improves up to 200 trees (0.735) and then declines; with rate 0.1 it peaks
+at 50--100 trees (0.736) and declines to 0.722 at 400; with rates 0.5 and 1 it is best at the smallest number of trees
+and drops steadily (to 0.684 at rate 1, 400 trees), i.e.\ it overfits. Depth-3 trees with a large step size fit the
+residuals of the training data, including noise, very quickly.
+
+\paragraph{Staged curves (Figure~\ref{fig:q4_staged}, Table~\ref{tab:q4_staged}).} Gradient boosting with rate 0.5
+reaches its best validation Macro-F1 (0.729) after only 7 trees and falls to 0.662 after 400; with rate 1 the peak is
+at 5 trees. With rate 0.1 the peak is at 36 trees (0.723) and 400 trees give 0.693. AdaBoost with stumps is much more
+stable: with rate 0.5 it peaks at 86 stumps (0.734) and still has 0.726 after 400. At small rates AdaBoost is locked at
+the majority-class level (0.424) for a long time --- about 110 stumps at rate 0.05 and, apart from a brief spike near
+28 stumps, about 50 at rate 0.1 --- and then jumps up in steps, because the damped stump votes first have to accumulate
+before any customer crosses the boundary. Gradient boosting at small rates shows a similar but much shorter start-up
+phase (about 5--15 trees). The random forest curve, in contrast, rises over the first trees and then stays roughly flat
+(about 0.71--0.726, ending at 0.723 after 400 trees): adding independent trees only averages, it cannot overfit.
+
+\paragraph{Sequential vs.\ independent learners.} Boosting builds the ensemble \emph{sequentially}: each new learner is
+fitted to the mistakes of the current ensemble (re-weighted examples in AdaBoost, negative gradients of the log-loss in
+gradient boosting). It starts from weak, high-bias learners and mainly reduces \emph{bias}, so too many or too large
+steps eventually fit noise and increase variance --- the number of estimators is a complexity parameter that must be
+tuned. Bagging and random forests train \emph{independent} low-bias, high-variance trees on bootstrap samples and
+average them; this reduces \emph{variance}, and more trees never hurt. The validation peaks of the staged curves (e.g.\
+0.734 for AdaBoost at 86 stumps) are not used for selection, because choosing the number of estimators on validation
+would make the validation score optimistically biased.
 
 \subsubsection*{Comparison (Q4e)}
-% TODO (you): REPORT_TODO Q4.7 -- performance vs cost; CV vs validation; trees vs Q2 reference models.
+All models were re-fitted once on the training split; the training time is that of this single refit (grid-search
+time is not included) and the inference time is for all 1{,}409 validation rows.
 
 \begin{table}[H]
   \centering
@@ -1181,7 +1298,28 @@ predicted. The test was run once, before the grid-boundary check of Q3b, and not
   \label{tab:q4_comp}
   \resizebox{\linewidth}{!}{\tablefile{q4e_comparison}}
 \end{table}
-% TODO (you): interpret Table~\ref{tab:q4_comp}.
+\paragraph{Performance.} On validation the best tree ensemble, AdaBoost (Macro-F1 0.726, accuracy 80.1\%, ROC-AUC
+0.844, PR-AUC 0.652), is practically tied with Gaussian NB (0.725) and slightly ahead of the random forest (0.723) and
+logistic regression (0.722). The single tree is worse (0.714), and gradient boosting is the weakest on validation
+(0.706) although it has the best CV score of the tree models (0.736). Its drop of 0.030 from CV to validation is the
+largest of all models and is consistent with its tendency to overfit seen in the staged curves; part of it may also be
+sampling noise of the validation split (Q5c). AdaBoost has the best ROC-AUC and PR-AUC of all models, i.e.\ it ranks
+churners best, even though its Macro-F1 at 0.5 is only marginally higher.
+
+\paragraph{Cost.} The simple models train in 0.02--0.04~s and predict in about 0.012~s. Gradient boosting needs 0.57~s
+for training but predicts as fast as the simple models (0.018~s, only 100 shallow trees). AdaBoost (1.29~s / 0.118~s)
+and the random forest (2.20~s / 0.117~s; 400 trees of depth 10) are about 30--110 times slower to train and about 10
+times slower to predict.
+
+\paragraph{Is the complexity worth it?} Not on this data set: on validation the best ensemble (AdaBoost) is only 0.0005
+Macro-F1 ahead of Gaussian NB, while the random forest and gradient boosting are behind it. On validation these
+differences are within the noise level: in the paired bootstrap (Q5c) every interval for a difference between a tree
+ensemble and one of the simple models includes 0. On CV, all three ensembles are behind logistic regression; this
+advantage is small (about 0.010--0.012) but consistent, since logistic regression beats each of them in at least 4 of
+the 5 folds (Q5a). The ensembles thus cost much more time and lose the direct interpretability of coefficients or
+class-conditional probabilities. The churn signal is dominated by a few strong, almost monotone effects (contract,
+tenure, fibre, payment method) that a linear or naive-Bayes model already captures; apparently there are few
+interactions left for trees to exploit.
 
 \subsection{Q5 -- Robustness and statistical comparison}
 
@@ -1346,8 +1484,10 @@ distance to the coast or to the large cities, or clusters of latitude/longitude,
 than raw coordinates; (v) try gradient boosting, which can reduce the remaining bias of the forest.
 
 \subsection*{Feature importance and its pitfalls (Q4e)}
-% TODO (you): REPORT_TODO Q4.8 -- at least two cases where importance is misleading, each supported by numbers
-% (correlated features, bias towards continuous features, one-hot splitting, importance is not causality).
+Two importance measures were compared for the tuned random forest and gradient boosting: the built-in impurity
+importance (MDI, computed on the training data, summed over the one-hot columns of each original feature) and the
+permutation importance (drop in \emph{validation} Macro-F1 when one original feature is shuffled; 10 repeats). No test
+data were used, and nothing was tuned on these results.
 
 \begin{figure}[H]
   \centering
@@ -1382,7 +1522,47 @@ than raw coordinates; (v) try gradient boosting, which can reduce the remaining 
   \label{tab:q4_group}
   \resizebox{\linewidth}{!}{\tablefile{q4e_grouped_permutation}}
 \end{table}
-% TODO (you): interpret Figure~\ref{fig:q4_imp} and Tables~\ref{tab:q4_imp}--\ref{tab:q4_group}.
+\paragraph{Agreement.} Both measures and both models agree on the top: \texttt{Contract} is the most important feature
+(MDI 0.17 / 0.39, permutation drop 0.077 / 0.070 for random forest / gradient boosting), followed by \texttt{tenure},
+\texttt{InternetService} and the security/support services --- the same features that showed the largest churn
+differences in Q1a and that the depth-3 tree used.
+
+\paragraph{Misleading case 1 -- correlated features (Table~\ref{tab:q4_group}).} \texttt{tenure}, \texttt{TotalCharges}
+and \texttt{MonthlyCharges} share information (Q1a). In the random forest MDI ranks \texttt{TotalCharges} second
+(0.152), almost equal to \texttt{tenure} (0.145), but permuting \texttt{TotalCharges} alone costs only 0.021 Macro-F1
+(rank 6) vs.\ 0.054 for \texttt{tenure} (Table~\ref{tab:q4_imp}): when one of them is shuffled, the model can still
+read most of the information from the other. In the separate grouped experiment (Table~\ref{tab:q4_group}, its own 10
+repeats: \texttt{tenure} alone 0.062, \texttt{TotalCharges} alone 0.025), permuting \texttt{tenure} and
+\texttt{TotalCharges} \emph{together} costs 0.100, more than the sum of the individual drops (0.087), and all three
+together 0.119. Single-feature permutation therefore underestimates the importance of a group of correlated features,
+and MDI splits the credit arbitrarily between them. Moreover, permuting one feature of a correlated group creates
+impossible customers (e.g.\ 2 months of tenure with a total of 8{,}000~USD), so the model is evaluated outside the data
+distribution. For gradient boosting the joint drop of \texttt{tenure}+\texttt{TotalCharges} (0.085) is smaller than the
+sum of single drops (0.097), showing that the interplay depends on the model; in both cases the importance of an
+individual member of the group cannot be interpreted on its own.
+
+\paragraph{Misleading case 2 -- MDI favours continuous / high-cardinality features and is computed on training data.}
+The three numeric features occupy MDI ranks 2--4 in the random forest (each about 0.14--0.15, together 44\% of the
+total) because a continuous feature offers hundreds of split points and is chosen again and again deep in the trees to
+fit the training data more finely; binary dummies offer only one split. In gradient boosting, \texttt{MonthlyCharges}
+has the fourth-highest MDI (0.094) but a \emph{negative} permutation importance ($-0.008$, rank 19): its splits reduced
+training impurity but do not help on new data --- shuffling it even slightly improves validation Macro-F1. Similarly,
+\texttt{PaymentMethod} is sixth by MDI in the random forest (0.049) but last by permutation ($-0.002$), and
+\texttt{gender}, which has no relation to churn (Q1a), receives an MDI of 0.021 (rank 11), more than
+\texttt{SeniorCitizen} or \texttt{Dependents}. MDI measures how much a feature was used to fit the training data, not
+how much it contributes to predictions on new data.
+
+\paragraph{Misleading case 3 -- one-hot splitting (Table~\ref{tab:q4_onehot}).} Before summing, the importance of a
+categorical feature is spread over its dummies, and the ranking of individual columns depends on the encoding:
+\texttt{Contract\_Month-to-month} alone is the top column, while \texttt{PaperlessBilling} appears twice (No and Yes,
+about 0.012 each) although both columns carry exactly the same information. Reading column-level importances would
+halve the importance of every binary feature; the summed and the permutation importance avoid this.
+
+\paragraph{Importance is not causality, and uncertainty.} A high importance means that the model relies on a feature,
+not that changing it would change churn: \texttt{Contract} may be important because customers who intend to leave
+avoid long contracts. Negative permutation values (several in gradient boosting) mean that the drop is smaller than the
+random variation; the error bars (standard deviation over 10 repeats, between 0 and about 0.011 in
+Table~\ref{tab:q4_imp}) show that importances below about 0.01 cannot be ranked reliably.
 
 \subsection*{Robustness to corrupted inputs (Q5b)}
 % TODO (you): REPORT_TODO Q5.2 -- design (MCAR, nested masks, generated once, same set for all models, models

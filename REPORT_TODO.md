@@ -84,6 +84,7 @@ questions to answer; it contains no answers. Tick `[x]` when the paragraph is wr
 - [ ] State the methodological decisions: RMSE as selection metric, final-model rule (validation RMSE), test with the model trained on train only (not prescribed by the exam text)
 
 ## Q4 — Decision trees, bagging, boosting (notebook `04_Q4_trees_ensembles.ipynb`)
+> ✅ **Q4 text written by the student and placed in `main.tex` (2026-12-05)** (Sections 3, 4, 5.4, 6), numbers checked against the result tables and figures.
 - [ ] 1. **Q4a protocol:** same train split, same 5 folds and Macro-F1 as Q2; no scaling for trees (why); why both Q2 references (GaussianNB = Q2 final candidate, LogReg = best CV)
 - [ ] 2. **Q4b tuning:** best DT (entropy, depth 5, leaf 20, ccp_alpha 0); why gini/entropy/log_loss barely differ (log_loss = entropy in sklearn); effect of depth, leaf size and ccp_alpha (all lines merge at ccp_alpha 0.01) in bias–variance terms
 - [ ] 3. **Q4b depth-3 tree:** interpret **at least 3 decision paths** (`q4b_tree_depth3_leaves`, rules text); how to read one-hot splits; why leaves with churn rate 0.389 still predict "No"; train vs validation leaf rates; association ≠ causation
