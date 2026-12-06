@@ -38,10 +38,33 @@
 % =================================================================
 \section{Introduction, research questions and datasets}
 \label{sec:intro}
-% TODO (you): motivation and the research questions of Q1--Q5.
+A reported machine-learning score is only as trustworthy as the data pipeline and the evaluation protocol that
+produced it. This study therefore treats the protocol itself as an object of investigation: every learned
+transformation is fitted inside cross-validation, each test split is used only once, after all choices for its task
+have been fixed, and the key model comparisons are accompanied by an estimate of their uncertainty. All experiments
+use scikit-learn~\cite{sklearn}. The study answers five research questions:
+\begin{enumerate}
+  \item[\textbf{RQ1}] (Q1) What does a leakage-safe pipeline for the churn data look like, and how strongly do
+        typical leakage mistakes inflate a cross-validation (CV) estimate?
+  \item[\textbf{RQ2}] (Q2) How do simple classifiers (logistic regression, naive Bayes, $k$-NN) compare with a
+        majority baseline under class imbalance, and which errors do they make?
+  \item[\textbf{RQ3}] (Q3) How do model complexity and L1/L2 regularisation affect generalisation when a continuous
+        house value is predicted?
+  \item[\textbf{RQ4}] (Q4) What do single trees, bagging and boosting gain over the simple models, at which cost in
+        time and interpretability, and how reliable are their feature importances?
+  \item[\textbf{RQ5}] (Q5) Which classifier should be chosen when performance, robustness, interpretability, cost
+        and simplicity are all considered, and how does it perform on untouched test data?
+\end{enumerate}
 
 \subsection{Datasets}
-% TODO (you): describe the Telco dataset (domain, target, size, feature types); cite it with \cite{telco}.
+\paragraph{IBM Telco Customer Churn (Q1, Q2, Q4, Q5)~\cite{telco}.}
+A fictional telecommunications company with 7{,}043 customers (one row per customer) and 21 columns: an identifier
+(\texttt{customerID}), the binary target \texttt{Churn} (customer left within the last month), 3 numeric features
+(\texttt{tenure} in months, \texttt{MonthlyCharges}, \texttt{TotalCharges} in USD) and 16 categorical features
+describing demographics (\texttt{gender}, \texttt{SeniorCitizen}, \texttt{Partner}, \texttt{Dependents}), subscribed
+services (phone, internet type and six internet add-ons) and the account (\texttt{Contract},
+\texttt{PaperlessBilling}, \texttt{PaymentMethod}). The classes are imbalanced: 5{,}174 customers (73.5\%) stayed and
+1{,}869 (26.5\%) churned.
 
 \paragraph{California Housing (Q3)~\cite{pace1997}.}
 20{,}640 census block groups from the 1990 California census with 8 numeric features (median income
@@ -1981,10 +2004,67 @@ improvement in a future iteration.
 % =================================================================
 \section{LLM Usage Disclosure}
 \label{sec:llm}
-% Required by the exam. Use LLM_USAGE_LOG.md as the source.
-% TODO (you): tool and model, purpose (code writing, debugging, environment
-% setup), example prompts, and confirmation that interpretation/discussion
-% text and all reported results are your own.
+\paragraph{Tool.} Claude Code (Anthropic, model Claude Opus 5.5), used as an extension in Visual Studio Code with read
+and write access to the project folder, between 25 November and 6 December 2026. A dated log of every significant use
+is kept in \texttt{LLM\_USAGE\_LOG.md} in the repository.
+
+\paragraph{Code, debugging and environment setup (the permitted uses).}
+\begin{itemize}
+  \item \textbf{Environment:} creating the Python virtual environment and installing the packages, pinning the versions
+        (\texttt{requirements.txt}, \texttt{environment.txt}), the data download script, and setting up LaTeX in VS Code.
+        From 25 November on, the LLM only showed the commands and the student ran them.
+  \item \textbf{Code:} the shared module \texttt{src/utils.py} (seed, loaders, saved splits, shared CV object,
+        preprocessing pipeline, metric and saving helpers) and the six notebooks \texttt{00}--\texttt{05}, written from
+        plans that the student approved section by section; the LaTeX skeleton, the table/figure inclusion code and
+        captions, the TikZ protocol diagram, the README and the reproducibility appendix.
+  \item \textbf{Debugging:} e.g.\ a pandas incompatibility in the tuning tables, grid extensions when an optimum lay on
+        the grid boundary, an unshuffled \texttt{learning\_curve} on the geographically ordered California data, an
+        editor save conflict in the Q3 notebook, and LaTeX compilation problems.
+\end{itemize}
+All notebooks were run by the student (Restart \& Run All); every number in this report comes from these runs.
+
+\paragraph{Uses beyond code (disclosed for transparency).}
+\begin{itemize}
+  \item \textbf{Explanations.} The LLM explained concepts and pointed out \emph{which} outputs had to be interpreted
+        (a list of open questions, \texttt{REPORT\_TODO.md}); the student used these explanations for study.
+  \item \textbf{Q5d scoring rubric.} At the student's request, the LLM proposed a rubric for the interpretability and
+        simplicity scores and filled provisional scores. A flag in the code prevented freezing until the student had
+        reviewed them; the final scores and all weights were chosen by the student (they differ from the provisional
+        ones), and the justifications in Section~\ref{sec:final} are the student's.
+  \item \textbf{Checking the report text.} The student wrote all interpretation and discussion paragraphs and sent them
+        section by section. The LLM checked every number against the saved result files, pointed out factual errors and
+        numbers without a saved source, and the student corrected them. In a few cases the LLM suggested the wording of a
+        factual correction (e.g.\ the sentence on the timing re-run in Q5d, the model-file size in the simplicity
+        scores, the possible top-coding of \texttt{HouseAge}/\texttt{MedInc}), which the student adopted; in one case
+        (the order of four Gini scores in Q4b) the LLM corrected a number while inserting the text.
+  \item \textbf{Editing.} The LLM inserted the student's text into \texttt{main.tex} and handled LaTeX formatting and
+        cross-references. This disclosure section was drafted by the LLM from the usage log and reviewed by the student.
+\end{itemize}
+
+\paragraph{Decisions made by the student.} Choice of the datasets, the treatment of \texttt{SeniorCitizen} and
+\texttt{TotalCharges}, the final-candidate rules of Q2--Q4, the robustness scenario, the Q5d scores and weights, the
+decision to keep the Q3 model unchanged after the post-hoc boundary check, and every interpretation in this report.
+
+\paragraph{Example prompts} (translated from Turkish).
+\noindent\emph{Project start and environment setup:}
+\begin{itemize}
+  \item ``I only use you for code help in VS Code; for the other parts I want to download and install things myself.
+        There, I want you only to guide me by showing the steps.''
+  \item ``Yes, write the notebook --- and I am confused right now: can you also show me in a table exactly which steps
+        we have done, where we are and what we still have to do?''
+\end{itemize}
+\noindent\emph{Writing and running the notebooks step by step:}
+\begin{itemize}
+  \item ``Let's review the code and run it step by step.''
+  \item ``Yes, create REPORT\_TODO.md. I ran the notebook but it gave an error, can you take a look?''
+  \item ``For now, can you give the scores? We will correct them later, because I did not understand how I should
+        score.'' (Q5d; the scores were later replaced by the student's own, see above.)
+\end{itemize}
+\noindent\emph{Report phase:}
+\begin{itemize}
+  \item ``I will send you my answers for Q1; check them and, if they are fine, put them into main.tex.''
+  \item ``Tell me in detail what has to be in that part and which questions I have to answer.''
+\end{itemize}
 
 % =================================================================
 \section{References and reproducibility appendix}
