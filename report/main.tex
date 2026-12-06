@@ -25,10 +25,13 @@
 % ---------------------------------------------------------------- title
 \title{CENG 463 -- Introduction to Machine Learning\\Take-Home Midterm Report}
 \author{%
-  NAME SURNAME \quad Student ID: XXXXXXXXX\\  % TODO (you)
-  \small Code: \url{https://github.com/USERNAME/REPO}  % TODO (you): public link
+  Berk \c{S}ahin \quad Student ID: 310201057\\
+  \small Code: \url{https://github.com/berksahiinn/ceng463-midterm}
 }
 \date{\today}
+
+% let LaTeX stretch spaces a little instead of letting long \texttt words run into the margin
+\setlength{\emergencystretch}{3em}
 
 \begin{document}
 \maketitle
@@ -744,16 +747,6 @@ imbalanced-learn 0.14.2, matplotlib 3.11.2, seaborn 0.13.2.
 % =================================================================
 \section{Results and interpretation}
 \label{sec:results}
-% Labelled tables and figures for Q1--Q5, each followed by YOUR interpretation.
-% Figure example:
-% \begin{figure}[H]
-%   \centering
-%   \includegraphics[width=0.7\linewidth]{q1b_split_deviation_boxplot}
-%   \caption{...}
-%   \label{fig:q1b}
-% \end{figure}
-% TODO (you)
-
 \subsection{Q1 -- Data preparation and leakage}
 % Main Q1 results are in Sections~\ref{sec:audit} and~\ref{sec:validation}.
 
@@ -2072,8 +2065,8 @@ decision to keep the Q3 model unchanged after the post-hoc boundary check, and e
 
 \subsection*{Reproducing the results}
 \begin{lstlisting}
-git clone https://github.com/USERNAME/REPO
-cd REPO
+git clone https://github.com/berksahiinn/ceng463-midterm
+cd ceng463-midterm
 python -m venv .venv
 .venv\Scripts\Activate.ps1        (Windows)  /  source .venv/bin/activate
 pip install -r requirements.txt
@@ -2082,12 +2075,12 @@ pip install -r requirements.txt
 
 \begin{itemize}
   \item Random seed: \texttt{SEED = 463} (NumPy, \texttt{random\_state} of all scikit-learn objects, bootstrap, corruptions).
-  \item Split indices: \texttt{results/splits/clf\_split\_indices.csv}, \texttt{results/splits/reg\_split\_indices.csv}.
+  \item Split indices (folder \texttt{results/splits/}): \texttt{clf\_split\_indices.csv} (classification) and
+        \texttt{reg\_split\_indices.csv} (regression).
   \item Cross-validation: \texttt{StratifiedKFold(n\_splits=5, shuffle=True, random\_state=463)} (classification), \texttt{KFold} with the same settings (regression).
   \item Frozen configurations before the final test: \texttt{results/frozen\_configs.json}.
 \end{itemize}
 
-\nocite{*}  % TODO: remove once all references are cited in the text
 \bibliographystyle{plain}
 \bibliography{references}
 
