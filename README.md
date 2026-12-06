@@ -2,6 +2,8 @@
 
 Introduction to Machine Learning, IZTECH, Fall 2026–27.
 
+Code: https://github.com/berksahiinn/ceng463-midterm
+
 All experiments are reproducible from this repository: fixed seed (`SEED = 463`), a single saved train/validation/test split, and the same 5-fold CV object shared by every model.
 
 ## Datasets
@@ -23,7 +25,8 @@ Both CSV files are included in the repository. To re-download them, delete the f
 │   ├── splits/           saved split indices (fixed; created once by notebook 00)
 │   ├── tables/           all tables (.csv and .tex)
 │   ├── figures/          all figures (.png)
-│   ├── models/           saved models (.joblib, not tracked by git)
+│   ├── models/           saved models (.joblib); only the frozen Q5e candidates q5_frozen_*.joblib
+│   │                     are tracked, the others are recreated by notebooks 02 and 04
 │   └── frozen_configs.json   configurations frozen before the final test (Q5e)
 ├── report/               LaTeX source (main.tex, references.bib) and compiled main.pdf
 ├── requirements.txt      pinned package versions
@@ -33,6 +36,8 @@ Both CSV files are included in the repository. To re-download them, delete the f
 
 ## Setup (Windows, PowerShell)
 ```powershell
+git clone https://github.com/berksahiinn/ceng463-midterm
+cd ceng463-midterm
 python -m venv .venv                 # Python 3.12
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -55,7 +60,7 @@ Run the notebooks **in order**, each with *Restart & Run All*:
 
 All tables and figures are written to `results/tables/` and `results/figures/`.
 
-Notebooks 02 and 04 save the tuned models to `results/models/`; notebook 05 loads them (it checks that they reproduce the saved validation scores), so run 02 and 04 before 05.
+Notebooks 02 and 04 save the tuned models to `results/models/`; notebook 05 loads them (it checks that they reproduce the saved validation scores), so run 02 and 04 before 05. On a fresh clone `results/models/` contains only the frozen `q5_frozen_*.joblib` files, so notebooks 02 and 04 **must** be run before 05.
 
 **Test-set protocol:** the classification test set is used only once, in Q5e, after configurations are frozen in `results/frozen_configs.json`. The Q3 regression test set is used only once at the end of Q3.
 
